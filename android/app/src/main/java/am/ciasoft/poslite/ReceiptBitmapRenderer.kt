@@ -73,7 +73,8 @@ object ReceiptBitmapRenderer {
                     21f
                 )
             } else {
-                b.keyValue(item.name, "${formatQty(item.qty)} шт.", 25f, bold = true)
+                b.left(item.name, 25f, bold = true)
+                b.left("${formatQty(item.qty)} шт.", 22f, bold = true)
             }
             b.space(5)
         }
