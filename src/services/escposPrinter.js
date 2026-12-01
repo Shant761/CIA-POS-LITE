@@ -79,6 +79,28 @@ export async function printPrecheck(printer, sale) {
   });
 }
 
+export async function printKitchenTicket(printer, sale) {
+  ensureNative();
+  const target = normalizePrinter(printer);
+  if (!target.host) throw new Error('Укажите IP-адрес кухонного принтера');
+  const items = (sale?.items || []).map(item => ({
+    name: String(item.name || ''),
+    qty: Number(item.qty || 0),
+    price: Number(item.price || 0),
+  }));
+  return CiaEscPos.printPrecheck({
+    ...target,
+    title: String(sale?.businessName || 'FOOD COURT'),
+    subtitle: 'КУХОННЫЙ ЗАКАЗ',
+    receiptNo: String(sale?.receiptNo || ''),
+    cashier: String(sale?.cashier || ''),
+    dateTime: String(sale?.dateTime || formatDateTime()),
+    items, subtotal: 0, discount: 0, serviceAmount: 0, total: 0,
+    footer: '', showTotals: false, showPrices: false,
+    documentLabel: 'КУХОННЫЙ ЗАКАЗ',
+  });
+}
+
 export function isNativePrinterAvailable() {
   return Capacitor.isNativePlatform();
 }
