@@ -47,7 +47,10 @@ object ReceiptBitmapRenderer {
         discount: Double,
         serviceAmount: Double,
         total: Double,
-        footer: String
+        footer: String,
+        showTotals: Boolean = true,
+        showPrices: Boolean = true,
+        documentLabel: String = "НЕ ФИСКАЛЬНЫЙ ЧЕК"
     ): Bitmap {
         val width = widthForPaper(paperMm)
         val b = Builder(width)
@@ -62,27 +65,37 @@ object ReceiptBitmapRenderer {
         if (receiptNo.isNotBlank() || dateTime.isNotBlank() || cashier.isNotBlank()) b.line()
 
         items.forEach { item ->
-            b.left(item.name, 23f, bold = true)
-            b.keyValue(
-                "${formatQty(item.qty)} × ${formatMoney(item.price)}",
-                formatMoney(item.qty * item.price),
-                21f
-            )
+            if (showPrices) {
+                b.left(item.name, 23f, bold = true)
+                b.keyValue(
+                    "${formatQty(item.qty)} × ${formatMoney(item.price)}",
+                    formatMoney(item.qty * item.price),
+                    21f
+                )
+            } else {
+                b.keyValue(item.name, "${formatQty(item.qty)} шт.", 25f, bold = true)
+            }
             b.space(5)
         }
 
         b.line()
-        if (subtotal > 0.0) b.keyValue("Сумма", formatMoney(subtotal), 22f)
-        if (discount > 0.0) b.keyValue("Скидка", "-${formatMoney(discount)}", 22f)
-        if (serviceAmount > 0.0) b.keyValue("Обслуживание", formatMoney(serviceAmount), 22f)
-        b.space(4)
-        b.keyValue("ИТОГО", formatMoney(total), 32f, bold = true)
-        b.center("AMD / ֏", 20f)
-        b.line()
-        b.center("НЕ ФИСКАЛЬНЫЙ ЧЕК", 21f, bold = true)
-        b.center("ՈՉ ՖԻՍԿԱԼ ՉԵԿ", 21f, bold = true)
-        b.space(10)
-        b.center(footer, 22f)
+        if (showTotals) {
+            if (subtotal > 0.0) b.keyValue("Сумма", formatMoney(subtotal), 22f)
+            if (discount > 0.0) b.keyValue("Скидка", "-${formatMoney(discount)}", 22f)
+            if (serviceAmount > 0.0) b.keyValue("Обслуживание", formatMoney(serviceAmount), 22f)
+            b.space(4)
+            b.keyValue("ИТОГО", formatMoney(total), 32f, bold = true)
+            b.center("AMD / ֏", 20f)
+            b.line()
+            b.center(documentLabel, 21f, bold = true)
+            b.center("ՈՉ ՖԻՍԿԱԼ ՉԵԿ", 21f, bold = true)
+        } else {
+            b.center(documentLabel, 26f, bold = true)
+        }
+        if (footer.isNotBlank()) {
+            b.space(10)
+            b.center(footer, 22f)
+        }
         b.space(30)
         return b.build()
     }
