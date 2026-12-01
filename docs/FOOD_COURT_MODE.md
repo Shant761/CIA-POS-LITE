@@ -22,7 +22,7 @@ Food Court is a third POS mode. Shop and Restaurant retain their existing workfl
 ### Printing requirements
 - Raw LAN ESC/POS printing requires the native Android app.
 - Printer must be saved, test-verified, assigned to the vendor, and have the Kitchen role enabled.
-- If a product has no vendor, or the vendor printer is not ready, payment is still recorded and a visible warning is shown. No kitchen ticket is sent for that group.
+- Checkout is blocked if any product has no vendor or its vendor has no test-verified printer with the Kitchen role enabled. If the printer becomes unreachable after checkout, the sale remains recorded and a visible warning is shown; that kitchen ticket must be retried manually (reprint UI is a future phase).
 
 ### Current scope / next work
 Included: third mode selection, vendor management, product-to-vendor assignment, per-vendor printer assignment, grouped kitchen ticket printing.
