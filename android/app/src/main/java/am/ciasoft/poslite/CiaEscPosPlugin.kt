@@ -93,6 +93,9 @@ class CiaEscPosPlugin : Plugin() {
                 val serviceAmount = call.getDouble("serviceAmount", 0.0) ?: 0.0
                 val total = call.getDouble("total", 0.0) ?: 0.0
                 val footer = call.getString("footer") ?: "Շնորհակալություն · Спасибо"
+                val showTotals = call.getBoolean("showTotals", true) ?: true
+                val showPrices = call.getBoolean("showPrices", true) ?: true
+                val documentLabel = call.getString("documentLabel") ?: "НЕ ФИСКАЛЬНЫЙ ЧЕК"
 
                 val receiptItems = mutableListOf<ReceiptBitmapRenderer.ReceiptItem>()
                 for (i in 0 until items.length()) {
@@ -116,7 +119,10 @@ class CiaEscPosPlugin : Plugin() {
                     discount = discount,
                     serviceAmount = serviceAmount,
                     total = total,
-                    footer = footer
+                    footer = footer,
+                    showTotals = showTotals,
+                    showPrices = showPrices,
+                    documentLabel = documentLabel
                 )
                 send(host, port, EscPosRasterEncoder.encode(bitmap, autoCut))
                 bitmap.recycle()
