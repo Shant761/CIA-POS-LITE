@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {LayoutDashboard,Store,MapPin,Users,Package,ChartColumn,Settings,LogOut,Menu,Plus,RefreshCw,Building2,ShieldCheck,AlertCircle,X} from 'lucide-react';
 import './backoffice.css';
-const API=(import.meta.env.VITE_CIA_API_URL||'https://ciaposbekand-git-feature-backen-c43ad0-shants-projects-f24a578b.vercel.app/api/v1').replace(/\/$/,'');
+const API='https://ciaposbekand-git-feature-backen-c43ad0-shants-projects-f24a578b.vercel.app/api/v1';
 const nav=[['overview','Обзор',LayoutDashboard],['restaurants','Рестораны',Store],['branches','Филиалы',MapPin],['users','Сотрудники',Users],['products','Товары',Package],['reports','Отчёты',ChartColumn],['settings','Настройки',Settings]];
 const roles={OWNER:'Владелец',ADMIN:'Администратор',MANAGER:'Менеджер',CASHIER:'Кассир',KITCHEN:'Кухня'};
 export default function BackOffice(){
