@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState}from'react';
 import{ChevronLeft,Package,Plus,Search,Pencil,Trash2,X,Save,ScanLine,FolderOpen,ArrowUp,ArrowDown,Eye,EyeOff,ImagePlus}from'lucide-react';
-import{getProducts,getCategories,applyServerCatalog}from'./services/productStore';
+import{getProducts,getCategories,applyServerCatalog,addCategory,renameCategory,deleteCategory,moveCategory}from'./services/productStore';
 import{compressProductImage,getProductImage,putProductImage,deleteProductImage}from'./services/productImageStore';
 import BarcodeScanner from'./BarcodeScanner';
 import AtgPicker from'./AtgPicker';
