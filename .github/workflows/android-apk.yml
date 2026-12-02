@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - build/android-apk
+      - fix/android-apk-css-legend-selector
     paths:
       - "android/**"
       - "src/**"
