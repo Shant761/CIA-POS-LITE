@@ -17,3 +17,18 @@ export function saveProduct(input){const products=getProducts(),now=new Date().t
 export function deleteProduct(id){writeJson(PRODUCTS_KEY,getProducts().filter(p=>p.id!==id));}
 export function findProductByCode(code){const value=String(code||'').trim();return getProducts().find(p=>p.active&&(p.barcode===value||p.productCode===value))||null;}
 export function createSaleItem(product,{qty=1,eMarks=[]}={}){return{productId:product.id,productCode:product.productCode,productName:product.name,adgCode:product.adgCode,unit:product.unit,department:product.department,price:product.price,qty,eMarks:[...eMarks]};}
+
+export function applyServerCatalog(products=[],categories=[]){
+ const categoryNames=categories.map(c=>c.name).filter(Boolean);
+ const normalized=products.map(p=>({
+  id:p.id,productCode:String(p.productCode||p.hdmProductCode||p.sku||''),name:p.name,
+  category:p.category?.name||p.categoryName||categoryNames.find(x=>x===p.category)||'Без категории',
+  price:Number(p.price||0),barcode:String(p.barcode||''),adgCode:String(p.adgCode||''),
+  unit:({PIECE:'հատ',KG:'կգ',LITER:'լ',PORTION:'պორცիա'})[p.unit]||p.unit||'հատ',
+  department:Number(p.department||1),markingRequired:Boolean(p.markingRequired),active:p.status?p.status==='ACTIVE':p.active!==false,
+  emoji:p.emoji||'📦',hasImage:Boolean(p.hasImage),createdAt:p.createdAt,updatedAt:p.updatedAt
+ }));
+ writeJson(PRODUCTS_KEY,normalized);writeJson(CATEGORIES_KEY,categoryNames);
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('cia-pos-products-changed'));
+ return{products:normalized,categories:categoryNames};
+}
