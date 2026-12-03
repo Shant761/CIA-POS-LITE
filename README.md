@@ -28,7 +28,7 @@ npm run dev
 npm run build
 ```
 
-## Current architecture direction
+## Initial v0.1 architecture direction
 
 ```text
 CIA POS Web / PWA
@@ -43,7 +43,7 @@ CIA HDM Agent
 HDM / fiscal device
 ```
 
-The frontend currently uses demo products and local React state. Fiscalization, persistence, authentication and real HDM communication are intentionally not connected yet.
+This diagram describes the original v0.1 direction, not the current Preview integration. On `feature/backoffice-foundation`, catalog, authentication and inventory use the Backend API; POS table and order state still use browser storage. Fiscalization and real HDM communication are not connected yet.
 
 
 ## Preview: Back Office warehouse and POS stock
@@ -52,13 +52,12 @@ The following work is on `feature/backoffice-foundation`; it has not been merged
 
 - Frontend Preview: https://cia-pos-lite-git-feature-backof-766a29-shants-projects-f24a578b.vercel.app/
 - Back Office: https://cia-pos-lite-git-feature-backof-766a29-shants-projects-f24a578b.vercel.app/backoffice
-- Latest feature-branch commit: [`25423c0`](https://github.com/Shant761/CIA-POS-LITE/commit/25423c02e140acd2266f1956a96b1d52ebeaa99e).
-- Vercel Preview status for that commit: [successful deployment](https://vercel.com/shants-projects-f24a578b/cia-pos-lite/3BFqMWETUsm6YMKEydjtgBAC1csa).
+- Latest UI commit before this documentation update: [`ca6f3a6`](https://github.com/Shant761/CIA-POS-LITE/commit/ca6f3a6d72640f919bdab584e66a24cee312ade7); Vercel reported Preview success: [deployment check](https://vercel.com/shants-projects-f24a578b/cia-pos-lite/ENUNaHaiAvqRyFnyRs66KnyKWD39).
 
 ### Ready in Preview
 
-- Back Office has a warehouse page with branch selection, current quantities, low-stock threshold, supply receipts, manual stock corrections, and movement history.
-- The warehouse loads branches and inventory from the authenticated API. API changes refresh the displayed inventory.
+- Back Office now has separate **Склад**, **Продажи**, and **Поставки** pages. **Склад** shows current quantities, stock rules, and corrections. **Продажи** lists only `SALE` movements. **Поставки** provides the receipt form and lists only `RECEIPT` movements.
+- Each page loads its selected branch and movement history through the authenticated inventory API. The backend currently returns the latest 100 movements for the branch.
 - The selected branch and its latest inventory snapshot are cached locally in the browser. POS cart checks use the loaded branch inventory instead of the old local movement list.
 - POS permits adding quantities up to the available stock. Completing a sale still requires a valid session and a live Backend stock check.
 - If the warehouse page has no valid session, it shows a sign-in form and retries branch loading after sign-in. The Bearer token remains in `sessionStorage`; separate tabs have separate sessions.
