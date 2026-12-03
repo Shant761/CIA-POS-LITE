@@ -1,3 +1,6 @@
+const INVENTORY_CACHE_KEY='cia-pos-inventory-cache-v1';
+export function getInventoryCache(branchId){if(!branchId)return null;const all=read(INVENTORY_CACHE_KEY,{});return all&&typeof all==='object'?all[branchId]||null:null}
+export function setInventoryCache(branchId,inventory=[],settings={}){if(!branchId||!Array.isArray(inventory))return null;const all=read(INVENTORY_CACHE_KEY,{});const entry={inventory,settings:{allowNegativeStock:Boolean(settings.allowNegativeStock),lowStockThreshold:Number(settings.lowStockThreshold)||3},updatedAt:new Date().toISOString()};write(INVENTORY_CACHE_KEY,{...(all&&typeof all==='object'?all:{}),[branchId]:entry});return entry}
 const MOVEMENTS_KEY='cia-pos-stock-movements';
 const SUPPLIES_KEY='cia-pos-supplies';
 const SALE_REFS_KEY='cia-pos-stock-sale-refs';
