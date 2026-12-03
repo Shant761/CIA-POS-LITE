@@ -1,6 +1,7 @@
 import React,{useEffect,useState}from'react';
 import{RefreshCw,Package,Truck,History,ShieldCheck,Plus,Save}from'lucide-react';
 import'./stock-backoffice.css';
+import{getInventoryCache,setInventoryCache}from'./services/stockStore';
 
 const API='/api/v1';
 async function readResponse(response){
@@ -15,15 +16,16 @@ const money=value=>Number(value||0).toLocaleString('ru-RU',{maximumFractionDigit
 const types={RECEIPT:'Поставка',SALE:'Продажа',ADJUSTMENT:'Коррекция'};
 
 export default function StockBackoffice({token}){
- const[branches,setBranches]=useState([]),[branchId,setBranchId]=useState(''),[inventory,setInventory]=useState([]),[movements,setMovements]=useState([]);
+ const cachedBranchId=localStorage.getItem('cia-pos-branch-id')||'';const cachedInventory=getInventoryCache(cachedBranchId);
+ const[branches,setBranches]=useState([]),[branchId,setBranchId]=useState(cachedBranchId),[inventory,setInventory]=useState(cachedInventory?.inventory||[]),[movements,setMovements]=useState(cachedInventory?.movements||[]);
  const[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const[allowNegativeStock,setAllowNegativeStock]=useState(false),[lowStockThreshold,setLowStockThreshold]=useState('3');
+ const[allowNegativeStock,setAllowNegativeStock]=useState(Boolean(cachedInventory?.settings?.allowNegativeStock)),[lowStockThreshold,setLowStockThreshold]=useState(String(cachedInventory?.settings?.lowStockThreshold??3));
  const[receiptProduct,setReceiptProduct]=useState(''),[receiptQuantity,setReceiptQuantity]=useState('1'),[purchasePrice,setPurchasePrice]=useState('0'),[reference,setReference]=useState('');
 
  const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
  const request=async(url,options={})=>{const response=await fetch(url,{...options,headers:{...headers,...options.headers}});const data=await readResponse(response);if(!response.ok)throw new Error(data.error||`Ошибка API HTTP ${response.status}`);return data};
  const loadBranches=async()=>{setLoading(true);setError('');try{const data=await request(API+'/restaurants');const items=(data.restaurants||[]).flatMap(restaurant=>(restaurant.branches||[]).map(branch=>({...branch,restaurantName:restaurant.name})));setBranches(items);if(items.length){setBranchId(current=>items.some(branch=>branch.id===current)?current:items[0].id)}else{setBranchId('');setInventory([]);setMovements([]);setError('У организации нет активных филиалов. Сначала добавьте филиал в разделе «Филиалы».')}}catch(e){setError(e.message||'Не удалось загрузить филиалы')}finally{setLoading(false)}};
- const loadInventory=async id=>{if(!id)return;setLoading(true);setError('');try{const data=await request(API+'/inventory?branchId='+encodeURIComponent(id));setInventory(data.inventory||[]);setMovements(data.movements||[]);setAllowNegativeStock(Boolean(data.settings?.allowNegativeStock));setLowStockThreshold(String(data.settings?.lowStockThreshold??3));setReceiptProduct(current=>(data.inventory||[]).some(item=>item.id===current)?current:(data.inventory||[])[0]?.id||'')}catch(e){setError(e.message||'Не удалось загрузить остатки')}finally{setLoading(false)}};
+ const loadInventory=async id=>{if(!id)return;setLoading(true);setError('');try{const data=await request(API+'/inventory?branchId='+encodeURIComponent(id));setInventory(data.inventory||[]);setMovements(data.movements||[]);setInventoryCache(id,data.inventory||[],data.settings||{});setAllowNegativeStock(Boolean(data.settings?.allowNegativeStock));setLowStockThreshold(String(data.settings?.lowStockThreshold??3));setReceiptProduct(current=>(data.inventory||[]).some(item=>item.id===current)?current:(data.inventory||[])[0]?.id||'')}catch(e){setError(e.message||'Не удалось загрузить остатки')}finally{setLoading(false)}};
  useEffect(()=>{if(token)void loadBranches()},[token]);
  useEffect(()=>{if(branchId)localStorage.setItem('cia-pos-branch-id',branchId)},[branchId]);
  useEffect(()=>{if(branchId)void loadInventory(branchId)},[branchId]);
