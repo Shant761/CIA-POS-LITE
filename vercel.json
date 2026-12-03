@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://ciaposbekand-git-feature-backen-c43ad0-shants-projects-f24a578b.vercel.app/api/:path*"
-    },
-    {
       "source": "/backoffice",
       "destination": "/"
     },
