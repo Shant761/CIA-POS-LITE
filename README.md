@@ -2,6 +2,8 @@
 
 Mobile-first POS for small businesses in Armenia.
 
+Current Preview implementation status: [docs/STATUS.md](docs/STATUS.md).
+
 ## v0.1 frontend
 
 The first cashier workflow is implemented:
