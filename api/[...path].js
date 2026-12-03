@@ -32,13 +32,32 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Backend Preview URL must be an HTTPS Vercel deployment origin" });
   }
 
-  const rawPath = req.query?.path;
-  const segments = Array.isArray(rawPath) ? rawPath : rawPath ? [rawPath] : [];
-  if (!segments.length || segments.some((part) => typeof part !== "string" || part === "." || part === "..")) {
+  const incomingUrl = new URL(req.url || "/", "http://vercel.local");
+  // Vercel catch-all functions do not consistently populate req.query.path
+  // across deployment/runtime configurations. Derive the route from req.url.
+  const apiPrefix = "/api/";
+  const pathname = incomingUrl.pathname;
+  let segments = pathname.startsWith(apiPrefix)
+    ? pathname.slice(apiPrefix.length).split("/").filter(Boolean)
+    : [];
+
+  // Retain compatibility with runtimes that expose only the catch-all query param.
+  if (!segments.length) {
+    const rawPath = req.query?.path;
+    segments = Array.isArray(rawPath) ? rawPath : rawPath ? [rawPath] : [];
+  }
+
+  try {
+    segments = segments.map((part) => decodeURIComponent(String(part)));
+  } catch {
+    return res.status(400).json({ error: "Invalid API path" });
+  }
+  if (!segments.length || segments.some((part) =>
+    !part || part === "." || part === ".." || part.includes("/") || part.includes("\\\\")
+  )) {
     return res.status(400).json({ error: "Invalid API path" });
   }
 
-  const incomingUrl = new URL(req.url || "/", "http://vercel.local");
   const target = new URL("/api/" + segments.map((part) => encodeURIComponent(part)).join("/"), base);
   target.search = incomingUrl.search;
 
