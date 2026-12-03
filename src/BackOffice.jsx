@@ -4,10 +4,15 @@ import {LayoutDashboard,Store,MapPin,Users,Package,ChartColumn,Settings,LogOut,M
 import './backoffice.css';
 
 async function readApiResponse(response){
+ const contentType=response.headers.get('content-type')||'не указан';
  const body=await response.text();
- if(!body)return {};
+ if(!body){
+  if(!response.ok)throw new Error(`API вернул пустой ответ (HTTP ${response.status}, Content-Type: ${contentType}).`);
+  return {};
+ }
  try{return JSON.parse(body)}catch{
-  throw new Error(`API вернул не JSON (HTTP ${response.status}). Проверьте Vercel Rewrite и Backend endpoint.`);
+  const preview=body.trim().replace(/\\s+/g,' ').slice(0,240)||'(пустой ответ)';
+  throw new Error(`API вернул не JSON (HTTP ${response.status}, Content-Type: ${contentType}). Начало ответа: ${preview}`);
  }
 }
 const API='/api/v1';
