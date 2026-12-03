@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - build/android-apk
+      - feature/unified-product-catalog
     paths:
       - "android/**"
       - "src/**"
