@@ -1,5 +1,5 @@
 import React,{useEffect,useState}from'react';
-import{RefreshCw,Package,Truck,History,ShieldCheck,Plus,Save}from'lucide-react';
+import{ArrowLeft,RefreshCw,Package,Truck,History,ShieldCheck,Plus,Save}from'lucide-react';
 import'./stock-backoffice.css';
 import{getInventoryCache,setInventoryCache}from'./services/stockStore';
 
@@ -38,7 +38,7 @@ export default function StockBackoffice({token}){
  const adjust=product=>{const value=window.prompt(`Коррекция остатка для «${product.name}». Введите дельту: например, 5 или -2.`,'0');if(value===null)return;const delta=Number(String(value).replace(',','.'));if(!Number.isFinite(delta)||delta===0){setError('Введите ненулевое число коррекции');return}void postMovement({type:'ADJUSTMENT',items:[{productId:product.id,quantity:delta}],reference:'Ручная коррекция'})};
 
  return <div className="stock-office">
-  <header className="stock-head"><div><small>BACK OFFICE</small><h1>Склад и остатки</h1></div><button type="button" onClick={()=>branchId?void loadInventory(branchId):void loadBranches()} disabled={loading}><RefreshCw size={16}/> Обновить</button></header>
+  <header className="stock-head"><div><small>BACK OFFICE</small><h1>Склад и остатки</h1></div><button type="button" onClick={()=>window.location.assign('/')}><ArrowLeft size={16}/> Назад к кассе</button><button type="button" onClick={()=>branchId?void loadInventory(branchId):void loadBranches()} disabled={loading}><RefreshCw size={16}/> Обновить</button></header>
   {!activeToken&&<section className="bo-card" style={{marginBottom:16}}><h2>Войдите, чтобы загрузить филиал</h2><p>Локально сохранённые остатки показаны ниже. Для загрузки филиала и любых изменений требуется вход в Backend.</p><form onSubmit={login} style={{display:'flex',gap:12,alignItems:'end',flexWrap:'wrap'}}><label>Email<input type="email" autoComplete="username" required value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} style={{display:'block',padding:10,border:'1px solid #d8e1eb',borderRadius:8}}/></label><label>Пароль<input type="password" autoComplete="current-password" required value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} style={{display:'block',padding:10,border:'1px solid #d8e1eb',borderRadius:8}}/></label><button className="bo-primary" disabled={authBusy}>{authBusy?'Входим…':'Войти и загрузить филиал'}</button></form></section>}
   {error&&<div className="bo-error" role="alert">{error}</div>}{notice&&<div className="stock-notice" role="status">{notice}</div>}
   <section className="bo-card" style={{marginBottom:16}}>
