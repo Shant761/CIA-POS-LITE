@@ -11,7 +11,7 @@ async function readApiResponse(response){
   return {};
  }
  try{return JSON.parse(body)}catch{
-  const preview=body.trim().replace(/\\s+/g,' ').slice(0,240)||'(пустой ответ)';
+  const preview=body.trim().replace(/\s+/g,' ').slice(0,240)||'(пустой ответ)';
   throw new Error(`API вернул не JSON (HTTP ${response.status}, Content-Type: ${contentType}). Начало ответа: ${preview}`);
  }
 }
