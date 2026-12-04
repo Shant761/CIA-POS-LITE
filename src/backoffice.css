@@ -58,3 +58,16 @@
 .bo-main>header .bo-cash-link:hover{background:#edf3f8;border-color:#c6d5e2}
 .bo-main>header .bo-connection{margin-left:0}
 @media(max-width:600px){.bo-login{padding:16px}.bo-login-panel{padding:27px 22px;border-radius:18px}.bo-login-brand{margin-bottom:34px}.bo-login-copy h1{font-size:26px}.bo-main>header .bo-cash-link{margin-left:auto;margin-right:8px;padding:8px 10px}.bo-main>header .bo-connection{display:none}.bo-main>header .bo-top-brand{font-size:11px;gap:6px}}
+
+.bo-ingredient-categories{padding:0;overflow:hidden}
+.bo-ingredient-toolbar{display:flex;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid #e7edf2}
+.bo-ingredient-toolbar input{width:min(320px,100%);height:38px;padding:0 12px;border:1px solid #dce4ec;border-radius:7px;background:#fff;color:#263b50;font:inherit;font-size:12px}
+.bo-ingredient-toolbar button{border:0;background:transparent;color:#4c83b2;font:inherit;font-size:12px;cursor:not-allowed;opacity:.7}
+.bo-ingredient-table-wrap{width:100%;overflow-x:auto}
+.bo-ingredient-table{width:100%;border-collapse:collapse;min-width:760px;text-align:left}
+.bo-ingredient-table th{padding:14px 18px;border-bottom:1px solid #e4eaf0;color:#82909e;font-size:11px;font-weight:600;white-space:nowrap}
+.bo-ingredient-table td{padding:20px 18px;border-bottom:1px solid #edf1f5;color:#526477;font-size:12px}
+.bo-ingredient-table .bo-ingredient-empty{text-align:center;padding:36px 18px;color:#8795a3}
+.bo-ingredient-notice{margin:16px 20px 20px;padding:14px 16px;border:1px solid #eadfbe;border-radius:9px;background:#fffbef;color:#765d27;font-size:12px;line-height:1.55}
+.bo-ingredient-notice p{margin:5px 0 0}
+.bo-modal-bg .bo-ingredient-notice{margin:8px 0 14px}
