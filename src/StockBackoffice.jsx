@@ -2,8 +2,8 @@ import React,{useEffect,useState}from'react';
 import{ArrowLeft,RefreshCw,Package,Truck,History,ShieldCheck,Plus,Save}from'lucide-react';
 import'./stock-backoffice.css';
 import{getInventoryCache,setInventoryCache}from'./services/stockStore';
+import { API } from './services/api';
 
-const API='/api/v1';
 async function readResponse(response){
  const contentType=response.headers.get('content-type')||'не указан';
  const body=await response.text();
