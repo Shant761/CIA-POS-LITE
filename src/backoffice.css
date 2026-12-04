@@ -71,3 +71,7 @@
 .bo-ingredient-notice{margin:16px 20px 20px;padding:14px 16px;border:1px solid #eadfbe;border-radius:9px;background:#fffbef;color:#765d27;font-size:12px;line-height:1.55}
 .bo-ingredient-notice p{margin:5px 0 0}
 .bo-modal-bg .bo-ingredient-notice{margin:8px 0 14px}
+
+.bo-ingredient-table td button{border:1px solid #d8e1eb;background:#fff;border-radius:7px;padding:6px 9px;color:#36536d;font-size:11px;cursor:pointer}
+.bo-ingredient-table td button+button{border-color:#ead5d5;color:#9a3f3f}
+.bo-ingredient-table td button:disabled{opacity:.5;cursor:wait}
