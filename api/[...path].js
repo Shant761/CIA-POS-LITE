@@ -35,13 +35,23 @@ export default async function handler(req, res) {
   const incomingUrl = new URL(req.url || "/", "http://vercel.local");
   const apiPrefix = "/api/";
   const pathname = incomingUrl.pathname;
-  let segments = pathname.startsWith(apiPrefix)
-    ? pathname.slice(apiPrefix.length).split("/").filter(Boolean)
-    : [];
-
-  if (!segments.length) {
+  // vercel.json internally rewrites /api/<route> to /api/proxy?path=<route>.
+  // In that case the catch-all pathname is only "proxy"; use the rewrite query
+  // as the actual backend route and remove it before forwarding query params.
+  const isInternalProxyRewrite = pathname === "/api/proxy";
+  let segments;
+  if (isInternalProxyRewrite) {
     const rawPath = req.query?.path;
-    segments = Array.isArray(rawPath) ? rawPath : rawPath ? [rawPath] : [];
+    segments = Array.isArray(rawPath)
+      ? rawPath.flatMap((value) => String(value).split("/"))
+      : typeof rawPath === "string"
+        ? rawPath.split("/")
+        : [];
+    incomingUrl.searchParams.delete("path");
+  } else {
+    segments = pathname.startsWith(apiPrefix)
+      ? pathname.slice(apiPrefix.length).split("/").filter(Boolean)
+      : [];
   }
 
   try {
