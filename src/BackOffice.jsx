@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import {LayoutDashboard,Store,MapPin,Users,Package,ChartColumn,Settings,LogOut,Menu,Plus,RefreshCw,Building2,ShieldCheck,AlertCircle,X,FileUp,Tags,TrendingUp,Truck} from 'lucide-react';
 import './backoffice.css';
 import StockBackoffice from './StockBackoffice';
+import { API } from './services/api';
 
 async function readApiResponse(response){
  const contentType=response.headers.get('content-type')||'не указан';
@@ -16,7 +17,6 @@ async function readApiResponse(response){
   throw new Error(`API вернул не JSON (HTTP ${response.status}, Content-Type: ${contentType}). Начало ответа: ${preview}`);
  }
 }
-const API='/api/v1';
 const nav=[['overview','Обзор',LayoutDashboard],['restaurants','Рестораны',Store],['branches','Филиалы',MapPin],['users','Сотрудники',Users],['products','Товары',Package],['sales','Продажи',TrendingUp],['supplies','Поставки',Truck],['inventory','Склад',Package],['classifiers','Классификаторы HDM',Tags],['reports','Отчёты',ChartColumn],['settings','Настройки',Settings]];
 const roles={OWNER:'Владелец',ADMIN:'Администратор',MANAGER:'Менеджер',CASHIER:'Кассир',KITCHEN:'Кухня'};
 export default function BackOffice(){
