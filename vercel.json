@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "/api/proxy?backendPath=:path*"
+      "destination": "/api/proxy?path=:path*"
     },
     {
       "source": "/backoffice",
