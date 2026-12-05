@@ -107,7 +107,7 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
   })();
   return()=>{alive=false;stop()};
  },[]);
- const confirm=()=>{if(!candidateRef.current)return;const found=candidateRef.current;onDetectedRef.current?.(found.value,found)};
+ const confirm=()=>{candidateRef.current=null;setCandidate(null)};
  return <div className="barcode-scanner-bg"><div className="barcode-scanner">
   <div className="barcode-scanner-head"><span><ScanLine/> {title}</span><button type="button" onClick={onClose}><X/></button></div>
   <div className="barcode-camera">
@@ -128,8 +128,7 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
     <small style={{color:'#9fb0c2'}}>{candidate.format}</small>
    </div>
    <div style={{display:'flex',gap:10,padding:'14px 18px 18px'}}>
-    <button type="button" onClick={()=>{candidateRef.current=null;setCandidate(null)}} style={{flex:1,padding:13,borderRadius:10,border:'1px solid #64748b',background:'transparent',color:'inherit'}}>Сканировать снова</button>
-    <button type="button" onClick={confirm} style={{flex:1,padding:13,borderRadius:10,border:0,background:'#18794e',color:'#fff',fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',gap:7}}><Plus size={17}/> Добавить товар</button>
+    <button type="button" onClick={confirm} style={{flex:1,padding:13,borderRadius:10,border:'1px solid #64748b',background:'transparent',color:'inherit'}}>Сканировать следующий товар</button>
    </div>
   </>:<p style={{padding:'0 18px 16px',textAlign:'center'}}>{error?'Закройте окно и проверьте разрешение камеры.':ready?'Камера активна. Поднесите штрихкод ближе и держите неподвижно, пока камера сфокусируется.':hint}</p>}
  </div></div>;
