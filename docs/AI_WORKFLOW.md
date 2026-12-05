@@ -147,6 +147,6 @@ Start by reading this guide and the relevant source files. Use the existing diag
 
 - The camera scanner uses the browser `BarcodeDetector` API and reports the raw detected value to the POS callback.
 - Do **not** reject a detector result solely because its GTIN/EAN checksum is invalid or its numeric length is unusual. Real-world labels can be non-standard; the POS must still pass the raw value to product lookup and, if unknown, the Back Office create-product flow.
-- Require a stable repeated detection to avoid accidental reads, but do not silently discard a non-empty detector result due to checksum validation.
+- Accept the first non-empty detector result so the UI does not silently wait for a second frame. Show the detected raw value/format and surface detector exceptions in the scanner UI; never swallow them silently.
 - Expected unknown-code flow: close scanner -> save `cia-pos-pending-barcode` -> navigate to `/backoffice?newProductBarcode=<encoded-code>` -> authenticated Back Office opens create-product modal with barcode prefilled -> after saving, return to POS and add the created product to the order.
 - If the user reports that nothing happens, inspect the scanner callback and navigation first. Do not assume an API/database problem when no request is made.
