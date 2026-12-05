@@ -23,7 +23,9 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "lucide-react": "1.45.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.2",
