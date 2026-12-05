@@ -30,3 +30,14 @@
 .cia-auth-footer{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:23px;padding-top:16px;border-top:1px solid #edf0f3;color:#9aa5af;font-size:10px}
 .cia-auth-lock{font-size:8px;color:#5d8a70}
 @media(max-width:480px){.cia-auth-screen{padding:18px 16px}.cia-auth-card{padding:25px 21px;border-radius:20px}.cia-auth-heading{font-size:20px}}
+
+/* Floor plan editor */
+.floor-plan-canvas{position:relative;min-height:520px;touch-action:pan-y;overflow:hidden}
+.floor-plan.is-editing .floor-table{position:absolute;cursor:grab;touch-action:none;user-select:none;min-width:58px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);z-index:2}
+.floor-plan.is-editing .floor-table:active{cursor:grabbing;z-index:5}
+.floor-plan.is-editing .floor-table.selected{outline:3px solid #3978b8;outline-offset:3px}
+.floor-editor-tools label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.floor-editor-tools input[type=range]{max-width:130px}
+.floor-plan-error{margin:10px 0;padding:11px 13px;border-radius:10px;background:#fff1ef;color:#a33b30;font-size:13px}
+.floor-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:720px){.floor-plan-canvas{min-height:500px}.floor-plan.is-editing .floor-table{min-width:62px;min-height:62px}}
