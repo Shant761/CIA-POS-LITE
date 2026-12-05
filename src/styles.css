@@ -50,3 +50,5 @@
 .floor-plan.is-editing .floor-table{width:auto;min-height:58px}
 .floor-plan .floor-table.shape-round{border-radius:50%;aspect-ratio:1/1}
 @media(max-width:720px){.floor-plan-canvas{min-height:500px}.floor-plan .floor-table{min-width:54px;min-height:54px}.floor-plan.is-editing .floor-table{width:auto;min-height:54px}}
+
+.backoffice-entry{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:12px;padding:9px 13px;border:1px solid rgba(255,255,255,.24);border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-size:12px;font-weight:750;white-space:nowrap}.backoffice-entry:hover{background:rgba(255,255,255,.17)}@media(max-width:560px){.backoffice-entry{margin-left:6px;padding:9px}.backoffice-entry span{display:none}}
