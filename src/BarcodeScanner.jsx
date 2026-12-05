@@ -29,6 +29,9 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
    candidateRef.current=found;
    setCandidate(found);
    onScanResultRef.current?.(found);
+   // A POS scan should immediately add the decoded code to the active order.
+   // Do not require a second tap on the confirmation button.
+   onDetectedRef.current?.(clean,found);
   };
   (async()=>{
    try{
@@ -58,6 +61,7 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
     // Use the browser's native detector when available (often faster on Android),
     // while keeping ZXing as a fallback for browsers without BarcodeDetector.
     const NativeDetector=window.BarcodeDetector;
+    let nativeStarted=false;
     if(NativeDetector?.getSupportedFormats){
      try{
       const supported=await NativeDetector.getSupportedFormats();
@@ -65,6 +69,7 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
       const nativeFormats=requested.filter(format=>supported.includes(format));
       if(nativeFormats.length){
        const detector=new NativeDetector({formats:nativeFormats});
+       nativeStarted=true;
        const scanNative=async()=>{
         if(!alive||candidateRef.current)return;
         try{
@@ -73,25 +78,29 @@ export default function BarcodeScanner({onDetected,onClose,onScanResult,title='�
           if(results?.length)capture(results[0].rawValue,results[0].format);
          }
         }catch{}
-        if(alive&&!candidateRef.current)nativeScanTimer=setTimeout(scanNative,180);
+        if(alive&&!candidateRef.current)nativeScanTimer=setTimeout(scanNative,120);
        };
        scanNative();
       }
-     }catch{}
+     }catch{nativeStarted=false}
     }
 
-    const hints=new Map();
-    hints.set(DecodeHintType.POSSIBLE_FORMATS,FORMATS);
-    hints.set(DecodeHintType.TRY_HARDER,true);
-    const reader=new BrowserMultiFormatReader(hints,180);
-    readerRef.current=reader;
-    controlsRef.current=await reader.decodeFromVideoElement(video,(result,scanError)=>{
-     if(!alive||candidateRef.current)return;
-     if(result)capture(result.getText(),formatName(result.getBarcodeFormat()));
-     else if(scanError&&!(scanError instanceof NotFoundException)&&alive){
-      setError('Ошибка распознавания: '+(scanError.message||'неизвестная ошибка'));
-     }
-    });
+    // Run ZXing only as a fallback. Running two decoders on the same phone
+    // camera at once can overload slower Android devices and delay recognition.
+    if(!nativeStarted){
+     const hints=new Map();
+     hints.set(DecodeHintType.POSSIBLE_FORMATS,FORMATS);
+     hints.set(DecodeHintType.TRY_HARDER,true);
+     const reader=new BrowserMultiFormatReader(hints,180);
+     readerRef.current=reader;
+     controlsRef.current=await reader.decodeFromVideoElement(video,(result,scanError)=>{
+      if(!alive||candidateRef.current)return;
+      if(result)capture(result.getText(),formatName(result.getBarcodeFormat()));
+      else if(scanError&&!(scanError instanceof NotFoundException)&&alive){
+       setError('Ошибка распознавания: '+(scanError.message||'неизвестная ошибка'));
+      }
+     });
+    }
    }catch(e){
     if(alive){setReady(false);setError(e?.message||'Не удалось открыть камеру')}
    }
