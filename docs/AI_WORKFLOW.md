@@ -1,0 +1,143 @@
+# AI Engineering Workflow — CIA POS LITE
+
+> This file is the operating guide for AI coding agents. Read it before changing code.
+> Keep it synchronized with the backend guide in `CIA-POS-BACKEND/docs/AI_WORKFLOW.md`.
+
+## 1. Project operating rules
+
+- Current pilot priority: **Retail / store mode**. Do not expand restaurant or food-court scope unless explicitly requested.
+- Work on the existing branches only:
+  - Frontend: `feature/backoffice-foundation`
+  - Backend: `feature/backend-foundation`
+- Validate in **Vercel Preview** and the Preview database only.
+- Never change Production, Production environment variables, or Production database as part of routine debugging.
+- Do not build an APK for browser-only debugging tasks.
+- Do not change authentication, passwords, reset data, or unrelated features unless the task explicitly requires it.
+- Make the smallest change that addresses a demonstrated cause. Preserve existing working behavior.
+- Never report a deployment as verified just because a commit was pushed or a build started.
+- Never report an end-to-end fix until the relevant Preview deployment is READY and the user-visible test has passed.
+
+## 2. The no-loop debugging method
+
+Follow this sequence for every defect. Do not jump directly to speculative code changes.
+
+1. **Reproduce and scope** — record the exact screen, action, error text, environment, and affected feature.
+2. **Trace the request** — identify the frontend caller, HTTP method/path/query, required headers, expected response, backend route, Prisma query, and database objects involved.
+3. **Inspect evidence before editing** — use browser-visible behavior, Back Office diagnostics, API response/status, Vercel deployment/build logs, GitHub Actions logs, Prisma schema and migration history. Separate facts from hypotheses.
+4. **Name one root cause** — state what evidence proves it. If not proven, keep it labelled as a hypothesis and gather the next smallest piece of evidence.
+5. **Make one narrow fix** — avoid unrelated refactors and avoid changing multiple layers without a reason.
+6. **Deploy Preview** — verify the exact commit and branch in Vercel. Wait for state `READY`; inspect build logs if it fails.
+7. **Verify in layers**:
+   - Database schema and migration state, when relevant.
+   - Backend health/connectivity.
+   - The exact API endpoint and its required parameters.
+   - The Back Office or POS browser flow that originally failed.
+8. **Close the loop** — record the verified result, commit/deployment, remaining uncertainty, and next test. If any layer is unverified, say so plainly.
+
+Do not repeat a failed test without changing the condition that caused it. Do not assume an HTTP 200 means success: validate JSON/content type and the expected payload shape.
+
+## 3. CIA SOFT Diagnostics in Back Office
+
+Open the Back Office Preview and sign in as an account with `OWNER` or `ADMIN` role. The diagnostics sections are read-only and are intended to replace guesswork with observable evidence.
+
+### Database Diagnostics
+
+Navigation: **Диагностика БД**
+
+Backend endpoint: `GET /api/v1/system/database-schema`
+
+It reports:
+- Actual PostgreSQL public tables and columns.
+- Column types, nullability and defaults.
+- Primary/foreign-key constraints and indexes.
+- Prisma migration history.
+- Missing Prisma tables/columns compared with the actual database.
+
+Interpretation:
+- A missing model column is a concrete schema mismatch.
+- `_prisma_migrations` history and Prisma CLI migration status are related evidence, but still verify the actual column when a runtime error names one.
+- The diagnostics endpoint must never apply migrations or mutate business data.
+
+### API Health & Backend Connectivity
+
+Navigation: **API и Backend**
+
+Backend endpoint: `GET /api/v1/system/health`
+
+It reports:
+- Backend reachability.
+- PostgreSQL connection and server-side latency.
+- Whether migration history is available and whether unfinished migrations exist.
+- Vercel environment.
+
+The Back Office also makes read-only browser requests to:
+- `GET /api/v1/auth/me`
+- `GET /api/v1/restaurants`
+- `GET /api/v1/categories`
+- `GET /api/v1/products`
+- `GET /api/v1/inventory?branchId=<branch-id>`
+
+The inventory endpoint **requires** `branchId`. The health screen obtains a branch from the restaurant response and supplies its ID. If there is no branch, the inventory check must be marked SKIP, not failed. A 400 response saying `branchId is required` means the diagnostic request is malformed; it is not proof that the inventory subsystem is broken.
+
+Browser-measured endpoint latency includes network/browser overhead. The database latency from the backend health endpoint is measured server-side.
+
+### Access and safety
+
+- Diagnostics are intended for `OWNER` and `ADMIN`.
+- Use authenticated requests with the existing Back Office bearer token.
+- Do not expose credentials, connection strings, secrets, or business row contents.
+- Do not add destructive or write actions to diagnostics.
+- Do not use Production credentials or Production URLs for Preview tests.
+
+## 4. Known incident: Product.barcode schema mismatch
+
+This incident is a reference example of the correct workflow.
+
+**Evidence found**
+- Database diagnostics showed 12 tables and 103 columns.
+- No tables were missing; one Prisma column was missing: `Product.barcode`.
+- The Backend Prisma schema and product code expected the barcode field.
+- The migration existed in the current backend branch: `20261205120000_product_barcode`.
+
+**Correction**
+- The Preview-only GitHub Actions workflow was rerun from the current `feature/backend-foundation` branch/commit.
+- The workflow used the Preview database secret and required the explicit confirmation value `PREVIEW`.
+- The run reported that all migrations were successfully applied and Prisma migration status was up to date.
+
+**Verification**
+- Database diagnostics then showed 12 tables, 104 columns, zero missing tables, zero missing columns, and zero unfinished migrations.
+- The Product model returned to OK.
+- API Health subsequently showed PostgreSQL connected, migrations OK, and auth, restaurants, categories, products, and inventory checks all OK.
+
+Do not infer that a future schema mismatch is the same incident. Re-check current evidence every time.
+
+## 5. Preview migration procedure
+
+When a migration is genuinely required:
+
+1. Inspect the exact migration SQL and Prisma schema change.
+2. Confirm the target is Preview and the workflow is the Preview-only workflow:
+   `.github/workflows/preview-database-migrate.yml` in the backend repository.
+3. Select `feature/backend-foundation` and enter the required confirmation `PREVIEW`.
+4. Inspect the new GitHub Actions run logs. Confirm the expected migration name is listed as applied and `prisma migrate status` is up to date.
+5. Refresh Database Diagnostics and confirm the actual expected table/column exists.
+6. Never treat a successful run of an older commit as proof that a migration added in a newer commit was applied.
+7. Never run this procedure against Production.
+
+If the agent cannot dispatch the workflow, provide the exact workflow URL and inputs to the user; do not attempt an undocumented database connection workaround.
+
+## 6. Evidence checklist for every task
+
+Record these in the task summary:
+
+- Repository and branch.
+- Commit SHA containing the fix.
+- Preview deployment URL, commit SHA and final state.
+- Exact API path/method/parameters tested.
+- Diagnostics results relevant to the change.
+- User-visible browser test result.
+- Any remaining unverified item.
+
+## 7. Working agreement for AI agents
+
+Start by reading this guide and the relevant source files. Use the existing diagnostics before proposing a manual SQL query or speculative patch. Ask the user for a screenshot or exact response only when the required evidence cannot be retrieved from repository, deployment, workflow, or diagnostics tools. Do not ask the user to repeat information already present in the diagnostics or project history.
