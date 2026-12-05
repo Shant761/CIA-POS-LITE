@@ -51,7 +51,7 @@ const reloadCatalog=()=>{void syncServerCatalog()},reloadStock=()=>{void syncSer
   if(!p?.id){setStockNotice('Не удалось определить товар для чека.');return false}
   const currentCart=cartRef.current;
   const already=Number(currentCart[p.id]?.qty||0);
-  if(!skipStock){
+  if(!skipStock&&!String(p.barcode||'').trim()){
    const available=Number(stockMap[p.id]||0);
    if(!stockSettings.allowNegativeStock&&already+1>available){warnStock(p,available);return false}
   }
