@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useState}from'react';
+import React,{useEffect,useMemo,useRef,useState}from'react';
 import{createRoot}from'react-dom/client';
 import{Search,Minus,Plus,Banknote,CreditCard,QrCode,ReceiptText,BarChart3,Package,Settings,CheckCircle2,X,Menu,ChevronLeft,Printer,MoreHorizontal,Trash2,ShoppingBag,ScanLine,WalletCards,Armchair,Store,UtensilsCrossed}from'lucide-react';
 import PrinterSettings from'./PrinterSettings';
@@ -18,6 +18,7 @@ const seedTables=[{id:1,hall:'Main',status:'open',guests:2,total:8800,time:'00:2
 const fmt=v=>new Intl.NumberFormat('ru-RU').format(v||0)+' ֏',readLocal=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}},savedPrinters=()=>readLocal('cia-pos-printers',[]);
 function ProductImage({product}){const[src,setSrc]=useState(null);useEffect(()=>{let alive=true,url;setSrc(null);if(product?.id&&product?.hasImage)getProductImage(product.id).then(b=>{if(alive&&b){url=URL.createObjectURL(b);setSrc(url)}});return()=>{alive=false;if(url)URL.revokeObjectURL(url)}},[product?.id,product?.hasImage]);return src?<img className="product-photo" src={src} alt=""/>:<span className="product-fallback">{product?.emoji||'📦'}</span>}
 function App(){const{t}=useLanguage(),savedMode=localStorage.getItem('cia-pos-mode');
+ const cartRef=useRef(cart);cartRef.current=cart;
  const[mode,setMode]=useState(savedMode||'restaurant'),[modePicker,setModePicker]=useState(!savedMode),[settingsOpen,setSettingsOpen]=useState(false),[scannerOpen,setScannerOpen]=useState(false),[shiftOpen,setShiftOpen]=useState(false),[activeShift,setActiveShift]=useState(()=>getActiveShift()),[tables,setTables]=useState(()=>readLocal('cia-pos-tables',seedTables)),[orders,setOrders]=useState(()=>readLocal('cia-pos-table-orders',{})),[hall,setHall]=useState('Main'),[floorEdit,setFloorEdit]=useState(false),[selectedTableId,setSelectedTableId]=useState(null),[screen,setScreen]=useState(savedMode==='shop'?'order':'tables'),[tableId,setTableId]=useState(null),[newTable,setNewTable]=useState(null),[guests,setGuests]=useState(2),[cart,setCart]=useState({}),[query,setQuery]=useState(''),[category,setCategory]=useState('__all__'),[catalogOpen,setCatalogOpen]=useState(false),[paymentOpen,setPaymentOpen]=useState(false),[paymentType,setPaymentType]=useState('cash'),[mixedFirstMethod,setMixedFirstMethod]=useState('cash'),[mixedSecondMethod,setMixedSecondMethod]=useState('card'),[mixedFirstAmount,setMixedFirstAmount]=useState(''),[tipAmount,setTipAmount]=useState(''),[success,setSuccess]=useState(false),[serviceEnabled,setServiceEnabled]=useState(true),[printing,setPrinting]=useState(false),[products,setProducts]=useState(()=>[]),[catalogCategories,setCatalogCategories]=useState(()=>[]),[stockMap,setStockMap]=useState(()=>{const cached=getInventoryCache(localStorage.getItem('cia-pos-branch-id')||'');return cached?Object.fromEntries((cached.inventory||[]).map(item=>[item.id,Number(item.quantity)||0])):{}}),[stockSettings,setStockSettingsState]=useState(()=>{const cached=getInventoryCache(localStorage.getItem('cia-pos-branch-id')||'');return{allowNegative:Boolean(cached?.settings?.allowNegativeStock)}}),[stockNotice,setStockNotice]=useState(''),[stockApiError,setStockApiError]=useState(''),[paymentSaving,setPaymentSaving]=useState(false),[stockLoading,setStockLoading]=useState(true);
  const [catalogLoading,setCatalogLoading]=useState(false),[catalogError,setCatalogError]=useState('');
  const syncServerCatalog=async()=>{const token=sessionStorage.getItem('cia-bo-token')||localStorage.getItem('cia-bo-token')||'';if(!token){setProducts([]);setCatalogCategories([]);setCatalogError('Войдите в Back Office, чтобы загрузить каталог кассы.');setCatalogLoading(false);return}setCatalogLoading(true);setCatalogError('');try{const headers={Authorization:'Bearer '+token};const [pr,cr]=await Promise.all([fetch('/api/v1/products',{headers,credentials:'same-origin'}),fetch('/api/v1/categories',{headers,credentials:'same-origin'})]);const read=async r=>{const type=r.headers.get('content-type')||'не указан';const body=await r.text();let data;try{data=JSON.parse(body)}catch{throw new Error(`Backend вернул не JSON (HTTP ${r.status}, Content-Type: ${type}): ${body.trim().replace(/\\s+/g,' ').slice(0,180)}`)}if(!r.ok)throw new Error(data.error||`Ошибка API HTTP ${r.status}`);return data};const [pd,cd]=await Promise.all([read(pr),read(cr)]);if(!Array.isArray(pd.products)||!Array.isArray(cd.categories))throw new Error('Backend вернул каталог в неожиданном формате.');const names=cd.categories.map(c=>c.name).filter(Boolean);const mapped=pd.products.map(p=>({id:p.id,productCode:String(p.hdmProductCode||p.sku||''),name:p.name,category:p.category?.name||'Без категории',price:Number(p.price)||0,barcode:String(p.barcode||''),adgCode:String(p.adgCode||''),unit:({PIECE:'հատ',KG:'կգ',LITER:'լ',PORTION:'պორცիա'})[p.unit]||p.unit||'հատ',department:Number(p.department||1),markingRequired:Boolean(p.markingRequired),active:String(p.status||'ACTIVE').toUpperCase()!=='INACTIVE',emoji:'📦',hasImage:Boolean(p.imageUrl)}));setProducts(mapped);setCatalogCategories(names)}catch(e){setProducts([]);setCatalogCategories([]);setCatalogError(e.message||'Не удалось загрузить каталог из Backend.')}finally{setCatalogLoading(false)}};
@@ -46,48 +47,58 @@ function App(){const{t}=useLanguage(),savedMode=localStorage.getItem('cia-pos-mo
 const reloadCatalog=()=>{void syncServerCatalog()},reloadStock=()=>{void syncServerStock()};useEffect(()=>{void syncServerCatalog();void syncServerStock();const f=()=>reloadCatalog();window.addEventListener('cia-pos-products-changed',f);window.addEventListener('storage',f);return()=>{window.removeEventListener('cia-pos-products-changed',f);window.removeEventListener('storage',f)}},[]);useEffect(()=>{const f=()=>reloadStock();const onStorage=e=>{if(e.key==='cia-pos-inventory-cache-v1'){const cached=getInventoryCache(localStorage.getItem('cia-pos-branch-id')||'');if(cached){setStockMap(Object.fromEntries((cached.inventory||[]).map(item=>[item.id,Number(item.quantity)||0])));setStockSettingsState({allowNegative:Boolean(cached.settings?.allowNegativeStock)})}}else if(!e.key||e.key==='cia-pos-branch-id'||e.key==='cia-bo-token')reloadStock()};window.addEventListener('cia-pos-stock-changed',f);window.addEventListener('cia-pos-stock-settings-changed',f);window.addEventListener('storage',onStorage);return()=>{window.removeEventListener('cia-pos-stock-changed',f);window.removeEventListener('cia-pos-stock-settings-changed',f);window.removeEventListener('storage',onStorage)}},[]);useEffect(()=>{if(!settingsOpen){reloadCatalog();reloadStock()}},[settingsOpen]);useEffect(()=>localStorage.setItem('cia-pos-mode',mode),[mode]);useEffect(()=>localStorage.setItem('cia-pos-tables',JSON.stringify(tables)),[tables]);useEffect(()=>localStorage.setItem('cia-pos-table-orders',JSON.stringify(orders)),[orders]);
  const categories=useMemo(()=>['__all__',...new Set([...catalogCategories.filter(c=>products.some(p=>p.category===c)),...products.map(p=>p.category).filter(Boolean)])],[products,catalogCategories]);const filtered=products.filter(p=>(category==='__all__'||p.category===category)&&(!query||[p.name,p.barcode,p.productCode].some(v=>String(v||'').toLowerCase().includes(query.toLowerCase())))),lines=Object.values(cart),subtotal=lines.reduce((s,i)=>s+i.qty*i.price,0),service=mode==='restaurant'&&serviceEnabled?Math.round(subtotal*.1):0,total=subtotal+service;
  const warnStock=(p,available)=>{setStockNotice(`${p.name}: ${available>0?`доступно ${available}`:'нет в наличии'}`);setTimeout(()=>setStockNotice(''),2300)},canAddStock=(productId,qty=1,already=0)=>{const available=Number(stockMap[productId]||0),requested=Number(already||0)+Number(qty||0);return{ok:stockSettings.allowNegative||requested<=available,available}},switchMode=m=>{setMode(m);setModePicker(false);setCart({});setTableId(null);setPaymentOpen(false);setCatalogOpen(false);setScreen(m==='restaurant'?'tables':'order')},openTable=x=>{if(x.status==='free'){setNewTable(x);setGuests(2);return}const o=orders[x.id];setTableId(x.id);setGuests(o?.guests||x.guests||2);setCart(o?.cart||{});setScreen('order')},createOrder=()=>{const id=newTable.id;setTables(a=>a.map(x=>x.id===id?{...x,status:'open',guests,total:0,time:'00:00'}:x));setOrders(o=>({...o,[id]:{guests,cart:{},serviceEnabled:true}}));setTableId(id);setCart({});setNewTable(null);setScreen('order')};
- const add=p=>{if(!p?.id){setStockNotice('Не удалось определить товар для чека.');return}const already=Number(cart[p.id]?.qty||0),check=canAddStock(p.id,1,already);if(!check.ok){warnStock(p,check.available);return}setCart(c=>{const current=Number(c[p.id]?.qty||0);return{...c,[p.id]:{...p,qty:current+1}}});setCatalogOpen(false);setStockNotice(`${p.name} добавлен в заказ`);setTimeout(()=>setStockNotice(''),1800)},qty=(id,d)=>setCart(c=>{const n={...c},item=n[id];if(!item)return c;if(d>0){const check=canAddStock(id,d,item.qty);if(!check.ok){warnStock(item,check.available);return c}}const q=item.qty+d;if(q<=0)delete n[id];else n[id]={...item,qty:q};return n});
- useEffect(()=>{const code=localStorage.getItem('cia-pos-pending-barcode');if(!code||!products.length)return;const found=products.find(p=>p.active&&String(p.barcode||'').trim()===code);if(found){localStorage.removeItem('cia-pos-pending-barcode');add(found)}},[products]);
- const normalizeBarcode=value=>String(value??'').trim().replace(/[\s-]/g,'').replace(/^0+(?=\d)/,'');
-const handleBarcode=async value=>{
- const code=String(value??'').trim();if(!code)return;
- const normalized=normalizeBarcode(code);
- const found=products.find(p=>[p.barcode,p.productCode].some(v=>normalizeBarcode(v)===normalized));
- if(!found){setQuery(code);setCatalogOpen(true);setStockNotice('Штрихкод '+code+' не найден в каталоге Backend.');return}
- try{
-  const token=sessionStorage.getItem('cia-bo-token')||localStorage.getItem('cia-bo-token')||'';
-  if(!token)throw new Error('Нет авторизации. Войдите в Back Office и повторите сканирование.');
-  let branchId=localStorage.getItem('cia-pos-branch-id')||'';
-  const read=async response=>{
-   const type=response.headers.get('content-type')||'не указан';
-   const raw=await response.text();let data;
-   try{data=JSON.parse(raw)}catch{throw new Error('Backend вернул не JSON (HTTP '+response.status+', '+type+').')}
-   if(!response.ok)throw new Error(data.error||'Ошибка Backend HTTP '+response.status);
-   return data;
-  };
-  if(!branchId){
-   const restaurants=await read(await fetch('/api/v1/restaurants',{headers:{Authorization:'Bearer '+token},credentials:'same-origin'}));
-   const branches=(restaurants.restaurants||[]).flatMap(r=>(r.branches||[]).map(b=>({...b,restaurantName:r.name})));
-   if(branches.length!==1)throw new Error(branches.length?'Выберите филиал в Back Office → Склад.':'У организации нет активного филиала.');
-   branchId=branches[0].id;localStorage.setItem('cia-pos-branch-id',branchId);
-  }
-  const stock=await read(await fetch('/api/v1/inventory?branchId='+encodeURIComponent(branchId),{headers:{Authorization:'Bearer '+token},credentials:'same-origin'}));
-  if(!Array.isArray(stock.inventory))throw new Error('Backend вернул остатки в неожиданном формате.');
-  setInventoryCache(branchId,stock.inventory,stock.settings||{},stock.movements||[]);
-  const stockItem=stock.inventory.find(item=>item.id===found.id);
-  const available=Number(stockItem?.quantity||0);
-  setStockMap(Object.fromEntries(stock.inventory.map(item=>[item.id,Number(item.quantity)||0])));
-  setStockSettingsState({allowNegative:Boolean(stock.settings?.allowNegativeStock)});
-  const already=Number(cart[found.id]?.qty||0);
-  if(!stock.settings?.allowNegativeStock&&already+1>available){warnStock(found,available);return}
-  setCart(current=>{const qty=Number(current[found.id]?.qty||0);return{...current,[found.id]:{...found,qty:qty+1}}});
-  setScannerOpen(false);
-  setQuery('');setCatalogOpen(false);
-  setStockNotice(found.name+' добавлен в заказ');setTimeout(()=>setStockNotice(''),2200);
- }catch(e){
-  setStockNotice(e.message||'Не удалось добавить товар по штрихкоду');setTimeout(()=>setStockNotice(''),4500);
- }
-};
+ const addProductToCart=async(p,{inventory=null,settings=null}={})=>{
+  if(!p?.id){setStockNotice('Не удалось определить товар для чека.');return false}
+  const currentCart=cartRef.current;
+  const already=Number(currentCart[p.id]?.qty||0);
+  const liveSettings=settings||stockSettings;
+  const item=Array.isArray(inventory)?inventory.find(x=>String(x.id)===String(p.id)):null;
+  const available=Array.isArray(inventory)?(item?Number(item.quantity)||0:0):Number(stockMap[p.id]||0);
+  if(Array.isArray(inventory)&&!item){setStockNotice(p.name+': товар отсутствует в остатках выбранного филиала.');return false}
+  if(!liveSettings.allowNegativeStock&&already+1>available){warnStock(p,available);return false}
+  const next={...currentCart,[p.id]:{...p,qty:already+1}};
+  cartRef.current=next;setCart(next);setCatalogOpen(false);
+  setStockNotice(p.name+' добавлен в заказ');setTimeout(()=>setStockNotice(''),1800);
+  return true;
+ };
+ const add=p=>{void addProductToCart(p)};
+ const qty=(id,d)=>setCart(c=>{const n={...c},item=n[id];if(!item)return c;if(d>0){const check=canAddStock(id,d,item.qty);if(!check.ok){warnStock(item,check.available);return c}}const q=item.qty+d;if(q<=0)delete n[id];else n[id]={...item,qty:q};cartRef.current=n;return n});
+ const normalizeBarcode=value=>String(value??'').trim().replace(/[\\s-]/g,'');
+ const processingBarcodeRef=useRef(false);
+ const handleBarcode=async value=>{
+  const code=String(value??'').trim();if(!code||processingBarcodeRef.current)return;
+  processingBarcodeRef.current=true;
+  try{
+   const normalized=normalizeBarcode(code);
+   const found=products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===normalized);
+   if(!found){setQuery(code);setCatalogOpen(true);setStockNotice('Штрихкод '+code+' не найден среди активных товаров каталога.');return}
+   const token=sessionStorage.getItem('cia-bo-token')||localStorage.getItem('cia-bo-token')||'';
+   if(!token)throw new Error('Нет авторизации. Войдите в Back Office и повторите сканирование.');
+   let branchId=localStorage.getItem('cia-pos-branch-id')||'';
+   const read=async response=>{
+    const type=response.headers.get('content-type')||'не указан',raw=await response.text();let data;
+    try{data=JSON.parse(raw)}catch{throw new Error('Backend вернул не JSON (HTTP '+response.status+', '+type+').')}
+    if(!response.ok)throw new Error(data.error||'Ошибка Backend HTTP '+response.status);
+    return data;
+   };
+   if(!branchId){
+    const restaurants=await read(await fetch('/api/v1/restaurants',{headers:{Authorization:'Bearer '+token},credentials:'same-origin'}));
+    const branches=(restaurants.restaurants||[]).flatMap(r=>(r.branches||[]).map(b=>({...b,restaurantName:r.name})));
+    if(branches.length!==1)throw new Error(branches.length?'Выберите филиал в Back Office → Склад.':'У организации нет активного филиала.');
+    branchId=branches[0].id;localStorage.setItem('cia-pos-branch-id',branchId);
+   }
+   const stock=await read(await fetch('/api/v1/inventory?branchId='+encodeURIComponent(branchId),{headers:{Authorization:'Bearer '+token},credentials:'same-origin'}));
+   if(!Array.isArray(stock.inventory))throw new Error('Backend вернул остатки в неожиданном формате.');
+   setInventoryCache(branchId,stock.inventory,stock.settings||{},stock.movements||[]);
+   setStockMap(Object.fromEntries(stock.inventory.map(item=>[item.id,Number(item.quantity)||0])));
+   setStockSettingsState({allowNegative:Boolean(stock.settings?.allowNegativeStock)});
+   const added=await addProductToCart(found,{inventory:stock.inventory,settings:{allowNegative:Boolean(stock.settings?.allowNegativeStock)}});
+   if(!added)return;
+   setQuery('');setCatalogOpen(false);setScannerOpen(false);
+  }catch(e){
+   setStockNotice(e.message||'Не удалось добавить товар по штрихкоду');setTimeout(()=>setStockNotice(''),4500);
+  }finally{processingBarcodeRef.current=false}
+ };
  useEffect(()=>{if(mode!=='restaurant'||tableId===null||screen!=='order')return;setOrders(o=>({...o,[tableId]:{guests,cart,serviceEnabled}}));setTables(a=>a.map(x=>x.id===tableId?{...x,guests,total}:x))},[cart,guests,serviceEnabled,mode,tableId,screen,total]);
  const doPrecheck=async()=>{if(!total||printing)return;const p=savedPrinters().find(x=>x.precheck&&x.verified);if(!p){setSettingsOpen(true);return}setPrinting(true);try{await printPrecheck(p,{businessName:'CIA POS LITE',receiptNo:`T${tableId}-${Date.now().toString().slice(-6)}`,items:lines,subtotal,serviceAmount:service,total,cashier:t('cashDesk')});setTables(a=>a.map(x=>x.id===tableId?{...x,status:'precheck'}:x))}finally{setPrinting(false)}};
  const mixedAmount=Number(mixedFirstAmount||0),mixedValid=mixedFirstMethod!==mixedSecondMethod&&mixedAmount>0&&mixedAmount<total;const pay=async()=>{
