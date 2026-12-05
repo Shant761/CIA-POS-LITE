@@ -51,7 +51,6 @@ const reloadCatalog=()=>{void syncServerCatalog()},reloadStock=()=>{void syncSer
  const normalizeBarcode=value=>String(value??'').trim().replace(/[\s-]/g,'').replace(/^0+(?=\d)/,'');
 const handleBarcode=async value=>{
  const code=String(value??'').trim();if(!code)return;
- setScannerOpen(false);
  const normalized=normalizeBarcode(code);
  const found=products.find(p=>[p.barcode,p.productCode].some(v=>normalizeBarcode(v)===normalized));
  if(!found){setQuery(code);setCatalogOpen(true);setStockNotice('Штрихкод '+code+' не найден в каталоге Backend.');return}
@@ -82,6 +81,7 @@ const handleBarcode=async value=>{
   const already=Number(cart[found.id]?.qty||0);
   if(!stock.settings?.allowNegativeStock&&already+1>available){warnStock(found,available);return}
   setCart(current=>{const qty=Number(current[found.id]?.qty||0);return{...current,[found.id]:{...found,qty:qty+1}}});
+  setScannerOpen(false);
   setQuery('');setCatalogOpen(false);
   setStockNotice(found.name+' добавлен в заказ');setTimeout(()=>setStockNotice(''),2200);
  }catch(e){
