@@ -141,3 +141,12 @@ Record these in the task summary:
 ## 7. Working agreement for AI agents
 
 Start by reading this guide and the relevant source files. Use the existing diagnostics before proposing a manual SQL query or speculative patch. Ask the user for a screenshot or exact response only when the required evidence cannot be retrieved from repository, deployment, workflow, or diagnostics tools. Do not ask the user to repeat information already present in the diagnostics or project history.
+
+
+## Barcode scanner troubleshooting (unknown product)
+
+- The camera scanner uses the browser `BarcodeDetector` API and reports the raw detected value to the POS callback.
+- Do **not** reject a detector result solely because its GTIN/EAN checksum is invalid or its numeric length is unusual. Real-world labels can be non-standard; the POS must still pass the raw value to product lookup and, if unknown, the Back Office create-product flow.
+- Require a stable repeated detection to avoid accidental reads, but do not silently discard a non-empty detector result due to checksum validation.
+- Expected unknown-code flow: close scanner -> save `cia-pos-pending-barcode` -> navigate to `/backoffice?newProductBarcode=<encoded-code>` -> authenticated Back Office opens create-product modal with barcode prefilled -> after saving, return to POS and add the created product to the order.
+- If the user reports that nothing happens, inspect the scanner callback and navigation first. Do not assume an API/database problem when no request is made.
