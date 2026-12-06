@@ -11,7 +11,7 @@
   - Backend: `feature/backend-foundation`
 - Validate in **Vercel Preview** and the Preview database only.
 - Never change Production, Production environment variables, or Production database as part of routine debugging.
-- Do not build an APK for browser-only debugging tasks.
+- Browser-only debugging does not require an APK. Build an APK only when the task explicitly concerns Android packaging or device validation.
 - Do not change authentication, passwords, reset data, or unrelated features unless the task explicitly requires it.
 - Make the smallest change that addresses a demonstrated cause. Preserve existing working behavior.
 - Never report a deployment as verified just because a commit was pushed or a build started.
@@ -32,6 +32,7 @@ Follow this sequence for every defect. Do not jump directly to speculative code 
    - Backend health/connectivity.
    - The exact API endpoint and its required parameters.
    - The Back Office or POS browser flow that originally failed.
+   - Android installation and the exact device flow, only when Android is in scope.
 8. **Close the loop** — record the verified result, commit/deployment, remaining uncertainty, and next test. If any layer is unverified, say so plainly.
 
 Do not repeat a failed test without changing the condition that caused it. Do not assume an HTTP 200 means success: validate JSON/content type and the expected payload shape.
@@ -126,7 +127,50 @@ When a migration is genuinely required:
 
 If the agent cannot dispatch the workflow, provide the exact workflow URL and inputs to the user; do not attempt an undocumented database connection workaround.
 
-## 6. Evidence checklist for every task
+## 6. Android APK: build mode and verification
+
+### Current APK workflow
+
+- Workflow: `.github/workflows/android-apk.yml`.
+- Artifact: `CIA-POS-LITE-debug-apk`, containing `app-debug.apk`.
+- The current workflow sets `CIA_POS_WEB_URL` to the known Vercel Preview URL before `pnpm build` and `cap sync android`.
+- Therefore this is a **remote-Preview Android shell**, not a self-contained offline APK with the web app bundled locally. The app loads the configured Preview website at runtime.
+- A successful Gradle build proves packaging completed; it does not prove installation, Preview access, login, POS transactions, printing, or fiscalization.
+
+### Verified device smoke test (2026-12-07)
+
+The user supplied Android screenshots confirming the installed app launches and renders these screens on their TECNO Android 13 phone:
+
+- HDM connection settings screen renders.
+- The app displays the Android device's local network IP (`10.110.18.77` in the screenshot) and the HDM connection fields.
+- Restaurant selector and floor/table screen render.
+- Main/Terrace/VIP floor tabs and occupied/free table states render.
+- Bottom navigation for Tables, Receipt, Products, Shift and Settings renders.
+
+This is a **user-observed UI smoke test**, not an automated device test. The screenshots do not prove:
+- HDM device connectivity or fiscal receipt issuance.
+- Successful authentication or Back Office workflows.
+- End-to-end order creation, stock deduction, payment, or printer operation.
+- Offline operation.
+
+### Android troubleshooting
+
+If Android's package installer spins or fails without a clear message:
+
+1. Ask whether the package installer eventually reports an error and request a screenshot.
+2. Check whether an older app with the same package ID `am.ciasoft.poslite` is installed. Do not advise uninstalling it before considering local app data.
+3. Confirm free storage and that the APK was fully downloaded.
+4. Inspect the APK manifest/package metadata, min SDK, signing certificate and ABI if applicable; do not assume a successful ZIP integrity check proves Android compatibility.
+5. If available, collect installer/Package Manager errors via Android debugging before changing Gradle settings.
+6. Rebuild only after identifying a likely cause; then verify installation and launch on the target device.
+
+Current Android Gradle configuration: `minSdkVersion = 24`, `compileSdkVersion = 36`, `targetSdkVersion = 36`; application ID `am.ciasoft.poslite`. Verify these values from the current branch before relying on them.
+
+### HDM integration boundary
+
+The current UI includes HDM connection configuration and displays the Android device's local IP. Treat this as configuration/UI readiness only. Do not claim live fiscal integration until the exact protocol, physical device connection, operator/department retrieval, login, receipt issuance and fiscal response have been tested against a real HDM. Never issue real fiscal operations during an unverified test.
+
+## 7. Evidence checklist for every task
 
 Record these in the task summary:
 
@@ -136,14 +180,14 @@ Record these in the task summary:
 - Exact API path/method/parameters tested.
 - Diagnostics results relevant to the change.
 - User-visible browser test result.
+- Android workflow run/artifact and target-device installation/launch result, when relevant.
 - Any remaining unverified item.
 
-## 7. Working agreement for AI agents
+## 8. Working agreement for AI agents
 
 Start by reading this guide and the relevant source files. Use the existing diagnostics before proposing a manual SQL query or speculative patch. Ask the user for a screenshot or exact response only when the required evidence cannot be retrieved from repository, deployment, workflow, or diagnostics tools. Do not ask the user to repeat information already present in the diagnostics or project history.
 
-
-## Barcode scanner troubleshooting (unknown product)
+## 9. Barcode scanner troubleshooting (unknown product)
 
 - The camera scanner uses the browser `BarcodeDetector` API and reports the raw detected value to the POS callback.
 - Do **not** reject a detector result solely because its GTIN/EAN checksum is invalid or its numeric length is unusual. Real-world labels can be non-standard; the POS must still pass the raw value to product lookup and, if unknown, the Back Office create-product flow.
