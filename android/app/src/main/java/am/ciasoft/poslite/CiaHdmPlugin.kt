@@ -128,12 +128,21 @@ class CiaHdmPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getRefundableReceipt(call: PluginCall) = run(call) {
+        val receiptId = call.getString("receiptId") ?: throw IllegalArgumentException("receiptId is required")
+        val crn = call.getString("crn") ?: throw IllegalArgumentException("crn is required")
+        val payload = JSONObject().put("seq", nextSequence()).put("receiptId", receiptId).put("crn", crn)
+        JSObject(exchange(6, payload, requireSession()).toString())
+    }
+
+    @PluginMethod
     fun issueRefund(call: PluginCall) = run(call) {
-        val key = requireSession()
         val refund = call.getObject("refund") ?: throw IllegalArgumentException("refund is required")
         val payload = JSONObject(refund.toString()).put("seq", nextSequence())
-        val response = exchange(6, payload, key)
-        JSObject(response.toString())
+        require(payload.has("crn") && payload.has("returnTicketId")) {
+            "refund.crn and refund.returnTicketId are required"
+        }
+        JSObject(exchange(7, payload, requireSession()).toString())
     }
 
     @PluginMethod
