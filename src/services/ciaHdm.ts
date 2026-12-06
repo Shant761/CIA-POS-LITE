@@ -4,6 +4,7 @@ export type HdmOperator = { id: number; name: string; deps: number[] };
 export type HdmDepartment = { id: number; name: string; type: number };
 
 export interface CiaHdmPlugin {
+  getLocalIpAddress(): Promise<{ ip: string }>;
   configure(options: { host: string; port: number; hdmPassword: string }): Promise<{ ok: boolean }>;
   testConnection(): Promise<{ ok: boolean; host: string; port: number; connectMs: number; transport: 'TCP' }>;
   getOperatorsAndDepartments(): Promise<{ list?: { c?: HdmOperator[]; d?: HdmDepartment[] } }>;
@@ -23,6 +24,7 @@ const NativeCiaHdm = registerPlugin<CiaHdmPlugin>('CiaHdm');
 
 export const ciaHdm = {
   isNative: () => Capacitor.isNativePlatform(),
+  getLocalIpAddress: NativeCiaHdm.getLocalIpAddress,
   configure: NativeCiaHdm.configure,
   testConnection: NativeCiaHdm.testConnection,
   getOperatorsAndDepartments: NativeCiaHdm.getOperatorsAndDepartments,
