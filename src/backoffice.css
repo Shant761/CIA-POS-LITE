@@ -84,3 +84,59 @@
  .bo-ingredients .bo-row>div{min-width:90px}
  .bo-ingredients .bo-row input{width:100%!important;max-width:120px}
 }
+
+
+/* Dedicated technology cards workspace */
+.bo-techcards{display:grid;gap:16px;min-width:0}
+.bo-tech-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.bo-tech-toolbar h2,.bo-tech-editor>h2{display:flex;align-items:center;gap:10px;margin:0;color:#21384e;font-size:21px}
+.bo-tech-toolbar p{margin:7px 0 0;color:#8492a0;font-size:12px}
+.bo-tech-search{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e7ed;border-radius:10px;background:#fbfcfd;color:#8796a5}
+.bo-tech-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:13px Inter;color:#263b50}
+.bo-tech-search button{border:0;background:#edf2f6;color:#526a80;border-radius:7px;padding:8px;display:grid;place-items:center}
+.bo-tech-list{margin-top:12px}
+.bo-tech-card-row{display:flex;align-items:center;gap:14px;padding:15px 4px;border-bottom:1px solid #edf1f4}
+.bo-tech-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:11px;background:#edf3f8;color:#34516d;display:grid;place-items:center}
+.bo-tech-info{flex:1;min-width:0}
+.bo-tech-info b{display:block;color:#273d52;font-size:14px}
+.bo-tech-info small{display:block;color:#8794a1;font-size:11px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+.bo-tech-edit,.bo-tech-remove,.bo-tech-cancel{border:1px solid #dce4eb;background:white;color:#38536d;border-radius:8px;padding:10px 12px;font:600 11px Inter;cursor:pointer}
+.bo-tech-foot{padding-top:14px;color:#8794a1;font-size:11px}
+.bo-tech-foot b{color:#344d65}
+.bo-tech-editor{display:grid;gap:18px}
+.bo-tech-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bo-tech-top>span{font-size:10px;letter-spacing:1px;color:#8794a1;font-weight:700}
+.bo-tech-back{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:#56718b;font:600 12px Inter;padding:4px 0;cursor:pointer}
+.bo-tech-editor>label,.bo-tech-addline label{display:grid;gap:7px;color:#43596e;font:600 12px Inter}
+.bo-tech-editor input,.bo-tech-editor select{height:44px;min-width:0;width:100%;box-sizing:border-box;border:1px solid #d8e1e9;border-radius:9px;padding:0 12px;background:#fff;color:#253b50;font:13px Inter}
+.bo-tech-product{padding:13px 15px;background:#f5f8fa;border:1px solid #e7edf2;border-radius:9px}
+.bo-tech-product b,.bo-tech-product small{display:block}
+.bo-tech-product b{font-size:14px;color:#273d52}
+.bo-tech-product small{font-size:11px;color:#8a98a5;margin-top:4px}
+.bo-tech-addline{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(150px,.8fr) auto;gap:12px;align-items:end}
+.bo-tech-lines{border:1px solid #e7edf2;border-radius:10px;overflow:hidden}
+.bo-tech-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid #edf1f4}
+.bo-tech-line:last-child{border-bottom:0}
+.bo-tech-line b,.bo-tech-line small{display:block}
+.bo-tech-line b{font-size:13px;color:#2b4055}
+.bo-tech-line small{font-size:10px;color:#8a98a5;margin-top:4px}
+.bo-tech-line label{display:flex;align-items:center;gap:7px}
+.bo-tech-line label input{max-width:125px}
+.bo-tech-remove{display:inline-flex;align-items:center;gap:6px;color:#a34a4a}
+.bo-tech-empty{padding:22px;text-align:center;color:#8997a4;font-size:12px}
+.bo-tech-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:650px){
+ .bo-tech-toolbar{align-items:stretch;flex-direction:column}
+ .bo-tech-toolbar h2,.bo-tech-editor>h2{font-size:18px}
+ .bo-tech-toolbar .bo-primary,.bo-tech-actions .bo-primary{width:100%;justify-content:center}
+ .bo-tech-addline{grid-template-columns:minmax(0,1fr)}
+ .bo-tech-addline .bo-primary{width:100%;justify-content:center}
+ .bo-tech-line{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px 10px}
+ .bo-tech-line.bo-tech-head{display:none}
+ .bo-tech-line label{grid-column:1;grid-row:2}
+ .bo-tech-remove{grid-column:2;grid-row:1/3}
+ .bo-tech-card-row{gap:10px;align-items:flex-start}
+ .bo-tech-avatar{width:36px;height:36px;flex-basis:36px}
+ .bo-tech-edit{padding:9px 10px;white-space:nowrap}
+ .bo-tech-foot{line-height:1.7}
+}
