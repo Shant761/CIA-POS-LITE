@@ -52,6 +52,8 @@ jobs:
         run: pnpm test
 
       - name: Build and sync Capacitor
+        env:
+          CIA_POS_WEB_URL: https://cia-pos-lite-git-feature-backof-766a29-shants-projects-f24a578b.vercel.app
         run: |
           pnpm build
           pnpm exec cap sync android
