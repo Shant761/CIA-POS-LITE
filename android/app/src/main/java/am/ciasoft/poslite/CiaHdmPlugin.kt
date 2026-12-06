@@ -12,6 +12,9 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.NetworkInterface
+import java.net.Inet4Address
+import java.util.Collections
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
@@ -31,6 +34,24 @@ class CiaHdmPlugin : Plugin() {
     @Volatile private var hdmPassword: String = ""
     @Volatile private var sessionKey: ByteArray? = null
     @Volatile private var sequence: Long = 0L
+
+    @PluginMethod
+    fun getLocalIpAddress(call: PluginCall) = run(call) {
+        val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
+        val candidates = interfaces
+            .filter { it.isUp && !it.isLoopback }
+            .sortedBy { iface ->
+                when {
+                    iface.name.startsWith("wlan", true) -> 0
+                    iface.name.startsWith("eth", true) -> 1
+                    else -> 2
+                }
+            }
+            .flatMap { iface -> Collections.list(iface.inetAddresses) }
+            .filterIsInstance<Inet4Address>()
+            .filter { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+        JSObject().put("ip", candidates.firstOrNull()?.hostAddress ?: "")
+    }
 
     @PluginMethod
     fun configure(call: PluginCall) {
