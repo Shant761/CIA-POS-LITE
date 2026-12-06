@@ -108,9 +108,10 @@ const reloadCatalog=()=>{void syncServerCatalog()},reloadStock=()=>{void syncSer
    try{data=JSON.parse(body)}catch{throw new Error('Backend вернул не JSON (HTTP '+response.status+', Content-Type: '+contentType+'): '+body.trim().replace(/\\s+/g,' ').slice(0,180))}
    if(!response.ok)throw new Error(data.error||'Не удалось списать остатки (HTTP '+response.status+')');
   }
-  if(lines.length){
+  const recipeBranchId=localStorage.getItem('cia-pos-branch-id')||'';
+  if(lines.length&&recipeBranchId){
    if(!stockToken)throw new Error('Нет авторизации для списания ингредиентов. Повторно войдите в Back Office.');
-   const recipeResponse=await fetch('/api/v1/ingredient-sales',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+stockToken},body:JSON.stringify({branchId:localStorage.getItem('cia-pos-branch-id')||'',items:lines.map(item=>({productId:item.id,quantity:Number(item.qty)})),idempotencyKey:saleKey})});
+   const recipeResponse=await fetch('/api/v1/ingredient-sales',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+stockToken},body:JSON.stringify({branchId:recipeBranchId,items:lines.map(item=>({productId:item.id,quantity:Number(item.qty)})),idempotencyKey:saleKey})});
    const recipeType=recipeResponse.headers.get('content-type')||'не указан',recipeBody=await recipeResponse.text();let recipeData;
    try{recipeData=JSON.parse(recipeBody)}catch{throw new Error('API ингредиентов вернул не JSON (HTTP '+recipeResponse.status+', Content-Type: '+recipeType+')')}
    if(!recipeResponse.ok)throw new Error(recipeData.error||'Не удалось списать ингредиенты');
