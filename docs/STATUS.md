@@ -1,7 +1,32 @@
 # Текущий статус CIA POS LITE
 
-Дата: 03.12.2026  
+Дата: 07.12.2026  
 Рабочая ветка: `feature/backoffice-foundation`
+
+## Android Preview APK — проверено пользователем
+
+- GitHub Actions workflow: [Android APK](https://github.com/Shant761/CIA-POS-LITE/actions/runs/47699208448).
+- Результат сборки: **success**.
+- Артефакт: `CIA-POS-LITE-debug-apk` (ZIP с `app-debug.apk`).
+- Commit сборки: `23af4b0bf19fdae9d6125ed6b7c7b59376509771`.
+- APK собран в remote-Preview режиме: Capacitor получает `CIA_POS_WEB_URL` и открывает Vercel Preview, а не локально упакованный автономный интерфейс.
+- Пользователь подтвердил на TECNO с Android 13, что приложение устанавливается, запускается и отображает экраны настроек HDM, выбора ресторана, схемы столов и нижнюю навигацию.
+
+### Подтверждено скриншотами
+
+- Экран настроек подключения HDM отображается; показан локальный IP Android `10.110.18.77`.
+- Экран ресторана и схемы столов отображается.
+- Вкладки зон Main / Terrace / VIP отображаются.
+- Столы с открытыми заказами и свободные столы визуально различаются.
+- Нижняя навигация: Столы, Чек, Товары, Смена, Настройки.
+
+### Не считать проверенным
+
+- Реальное TCP-подключение к физическому HDM.
+- Получение операторов и отделов с аппарата, HDM login и печать фискального чека.
+- Полный цикл заказа, оплата, списание остатков и печать.
+- Back Office authentication/workflows на Android.
+- Работа без интернета: текущий APK использует удалённый Vercel Preview.
 
 ## Готово в Preview
 
@@ -21,12 +46,13 @@
 
 - [Касса Preview](https://cia-pos-lite-git-feature-backof-766a29-shants-projects-f24a578b.vercel.app/)
 - [Back Office Preview](https://cia-pos-lite-git-feature-backof-766a29-shants-projects-f24a578b.vercel.app/backoffice)
-- [Последний UI-коммит](https://github.com/Shant761/CIA-POS-LITE/commit/ca6f3a6d72640f919bdab584e66a24cee312ade7)
-- [Статус Vercel Preview для UI-коммита](https://vercel.com/shants-projects-f24a578b/cia-pos-lite/ENUNaHaiAvqRyFnyRs66KnyKWD39)
+- [Android APK workflow run](https://github.com/Shant761/CIA-POS-LITE/actions/runs/47699208448)
+- [Последний UI-коммит до APK workflow](https://github.com/Shant761/CIA-POS-LITE/commit/7c64c67f628b1f2fc44f6c4d5a0167f80cfe9da1)
+- [APK workflow commit](https://github.com/Shant761/CIA-POS-LITE/commit/23af4b0bf19fdae9d6125ed6b7c7b59376509771)
 
 ## Ограничения и проверки
 
 - Backend возвращает до 100 последних движений на филиал; отдельная пагинация истории пока не реализована.
 - В этой ветке авторизация действует в текущей вкладке. Для другой вкладки необходимо войти отдельно.
-- Пользователь подтвердил работу корзины и склада в Preview до добавления отдельных пунктов меню. После добавления меню Vercel сообщил об успешной сборке; ручная проверка новых страниц после последнего UI-коммита не выполнялась.
-- Production, `main`, APK и схема базы данных этим изменением не затронуты. Миграции не запускались.
+- Успешная сборка APK и запуск приложения на телефоне не равны end-to-end проверке всех POS/HDM операций.
+- Production и `main` не менялись в рамках APK проверки; миграции базы данных не запускались.
