@@ -12,6 +12,7 @@ export interface CiaHdmPlugin {
   issueReceipt(options: { receipt: Record<string, unknown> }): Promise<Record<string, unknown>>;
   getReceiptInfo(options: { receiptSequence: number }): Promise<Record<string, unknown>>;
   printLastReceiptCopy(): Promise<Record<string, unknown>>;
+  getRefundableReceipt(options: { receiptId: string; crn: string }): Promise<Record<string, unknown>>;
   issueRefund(options: { refund: Record<string, unknown> }): Promise<Record<string, unknown>>;
   getDeviceDateTime(): Promise<{ dt?: string }>;
   getPaymentSystems(): Promise<{ PaymentSystems?: Array<{ code: number; name: string }> }>;
@@ -30,6 +31,7 @@ export const ciaHdm = {
   issueReceipt: NativeCiaHdm.issueReceipt,
   getReceiptInfo: NativeCiaHdm.getReceiptInfo,
   printLastReceiptCopy: NativeCiaHdm.printLastReceiptCopy,
+  getRefundableReceipt: NativeCiaHdm.getRefundableReceipt,
   issueRefund: NativeCiaHdm.issueRefund,
   getDeviceDateTime: NativeCiaHdm.getDeviceDateTime,
   getPaymentSystems: NativeCiaHdm.getPaymentSystems,
