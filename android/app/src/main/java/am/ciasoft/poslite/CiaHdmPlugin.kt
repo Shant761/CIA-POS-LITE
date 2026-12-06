@@ -149,7 +149,7 @@ class CiaHdmPlugin : Plugin() {
     @PluginMethod
     fun validateEmark(call: PluginCall) = run(call) {
         val code = call.getString("code") ?: throw IllegalArgumentException("code is required")
-        JSObject(exchange(16, JSONObject().put("seq", nextSequence()).put("code", code), requireSession()).toString())
+        JSObject(exchange(16, JSONObject().put("seq", nextSequence()).put("eMark", code), requireSession()).toString())
     }
 
     private fun validateReceipt(json: JSONObject) {
