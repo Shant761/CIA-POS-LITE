@@ -1,0 +1,34 @@
+import React,{useEffect,useMemo,useState} from 'react';
+import {Plus,RefreshCw,Save,ChefHat,Search,Trash2,ArrowLeft,ClipboardList} from 'lucide-react';
+const API='/api/v1',units={KG:'кг',GRAM:'г',LITER:'л',MILLILITER:'мл',PIECE:'шт',PORTION:'порц.'};
+async function read(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch{throw Error('Backend вернул не JSON (HTTP '+r.status+')')}if(!r.ok)throw Error(d.error||'Ошибка API '+r.status);return d}
+export default function TechCardsBackoffice({token}){
+ const [recipes,setRecipes]=useState([]),[products,setProducts]=useState([]),[ingredients,setIngredients]=useState([]),[search,setSearch]=useState(''),[editor,setEditor]=useState(null),[name,setName]=useState(''),[lines,setLines]=useState([]),[pick,setPick]=useState(''),[qty,setQty]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const request=async(url,opts={})=>read(await fetch(url,{...opts,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...opts.headers},cache:'no-store'}));
+ const load=async()=>{setBusy(true);setError('');try{const [r,p,i]=await Promise.all([request(API+'/recipes'),request(API+'/products'),request(API+'/ingredients')]);setRecipes(r.recipes||[]);setProducts(p.products||[]);setIngredients(i.ingredients||[])}catch(e){setError(e.message)}finally{setBusy(false)}};
+ useEffect(()=>{void load()},[token]);
+ const productMap=useMemo(()=>new Map(products.map(p=>[p.id,p])),[products]);
+ const filtered=recipes.filter(r=>(r.productName||'').toLowerCase().includes(search.toLowerCase()));
+ const begin=(recipe=null)=>{const p=recipe?productMap.get(recipe.productId):null;setEditor(recipe?recipe.productId:'');setName(recipe?.productName||p?.name||'');setLines((recipe?.items||[]).map(x=>({ingredientId:x.ingredientId,quantity:String(x.quantity)})));setPick('');setQty('');setError('')};
+ const save=async()=>{if(!editor){setError('Выберите блюдо');return}if(lines.some(x=>!Number(x.quantity)||Number(x.quantity)<=0)){setError('Укажите расход больше нуля для каждого ингредиента');return}setBusy(true);setError('');try{await request(API+'/recipes',{method:'PUT',body:JSON.stringify({productId:editor,items:lines.map(x=>({ingredientId:x.ingredientId,quantity:Number(x.quantity)}))})});await load();setEditor(null);setNotice('Техкарта сохранена');setTimeout(()=>setNotice(''),2500)}catch(e){setError(e.message)}finally{setBusy(false)}};
+ const add=()=>{if(!pick||!Number(qty)||Number(qty)<=0)return;if(lines.some(x=>x.ingredientId===pick)){setError('Этот ингредиент уже добавлен');return}setLines(v=>[...v,{ingredientId:pick,quantity:qty}]);setPick('');setQty('')};
+ const hasRecipe=new Set(recipes.map(r=>r.productId));
+ return <div className="bo-techcards">
+ {error&&<div className="bo-error">{error}</div>}{notice&&<div className="stock-notice">{notice}</div>}
+ {editor!==null?<section className="bo-card bo-tech-editor">
+  <div className="bo-tech-top"><button type="button" className="bo-tech-back" onClick={()=>setEditor(null)}><ArrowLeft size={17}/> К списку техкарт</button><span>{hasRecipe.has(editor)?'РЕДАКТИРОВАНИЕ':'НОВАЯ ТЕХКАРТА'}</span></div>
+  <h2><ChefHat size={21}/> {hasRecipe.has(editor)?'Редактирование техкарты':'Добавление техкарты'}</h2>
+  <label>Блюдо / товар меню<select value={editor} disabled={hasRecipe.has(editor)} onChange={e=>{setEditor(e.target.value);setName(productMap.get(e.target.value)?.name||'')}}><option value="">Выберите товар меню</option>{products.filter(p=>!hasRecipe.has(p.id)||p.id===editor).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+  {name&&<div className="bo-tech-product"><b>{name}</b><small>Состав техкарты на одну порцию</small></div>}
+  <div className="bo-tech-addline"><label>Ингредиент<select value={pick} onChange={e=>setPick(e.target.value)}><option value="">Выберите ингредиент</option>{ingredients.filter(i=>!lines.some(x=>x.ingredientId===i.id)).map(i=><option key={i.id} value={i.id}>{i.name} · {units[i.unit]||i.unit}</option>)}</select></label><label>Количество на порцию<input type="number" min="0.001" step="0.001" value={qty} onChange={e=>setQty(e.target.value)} placeholder="Например, 0.150"/></label><button className="bo-primary" type="button" onClick={add} disabled={!pick||!Number(qty)}><Plus size={16}/> Добавить ингредиент</button></div>
+  <div className="bo-tech-lines"><div className="bo-tech-line bo-tech-head"><span>Ингредиент</span><span>Количество</span><span></span></div>{lines.map((line,index)=>{const i=ingredients.find(x=>x.id===line.ingredientId);return <div className="bo-tech-line" key={line.ingredientId}><div><b>{i?.name||'Ингредиент'}</b><small>{units[i?.unit]||i?.unit||''}</small></div><label><input type="number" min="0.001" step="0.001" value={line.quantity} onChange={e=>setLines(v=>v.map((x,n)=>n===index?{...x,quantity:e.target.value}:x))}/><small>{units[i?.unit]||i?.unit}</small></label><button type="button" className="bo-tech-remove" onClick={()=>setLines(v=>v.filter((_,n)=>n!==index))}><Trash2 size={16}/> Удалить</button></div>})}{!lines.length&&<div className="bo-tech-empty">Ингредиенты ещё не добавлены. Выберите ингредиент выше.</div>}</div>
+  <div className="bo-tech-actions"><button type="button" className="bo-tech-cancel" onClick={()=>setEditor(null)}>Отмена</button><button type="button" className="bo-primary" disabled={busy||!editor} onClick={()=>void save()}><Save size={16}/> {busy?'Сохранение…':'Сохранить техкарту'}</button></div>
+ </section>:<>
+  <div className="bo-tech-toolbar"><div><h2><ClipboardList size={21}/> Технологические карты</h2><p>Состав блюд и расход ингредиентов на одну порцию</p></div><button className="bo-primary" onClick={()=>begin()} disabled={!products.some(p=>!hasRecipe.has(p.id))}><Plus size={17}/> Добавить техкарту</button></div>
+  <section className="bo-card"><div className="bo-tech-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Поиск по названию блюда"/><button type="button" onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/></button></div>
+   <div className="bo-tech-list">{filtered.map(r=><article className="bo-tech-card-row" key={r.productId}><div className="bo-tech-avatar"><ChefHat size={20}/></div><div className="bo-tech-info"><b>{r.productName}</b><small>{r.items.length} ингредиентов · {r.items.map(x=>x.ingredientName).join(', ')||'Состав пуст'}</small></div><button type="button" className="bo-tech-edit" onClick={()=>begin(r)}>Редактировать</button></article>)}{!filtered.length&&<div className="bo-tech-empty">{recipes.length?'Ничего не найдено':'Техкарты пока не созданы. Нажмите «Добавить техкарту».'}</div>}</div>
+   <div className="bo-tech-foot">Создано техкарт: <b>{recipes.length}</b> · Товаров без техкарты: <b>{products.filter(p=>!hasRecipe.has(p.id)).length}</b></div>
+  </section>
+ </>}
+ </div>;
+}
