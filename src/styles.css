@@ -54,3 +54,15 @@
 .backoffice-entry{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:12px;padding:9px 13px;border:1px solid rgba(255,255,255,.24);border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-size:12px;font-weight:750;white-space:nowrap}.backoffice-entry:hover{background:rgba(255,255,255,.17)}@media(max-width:560px){.backoffice-entry{margin-left:6px;padding:9px}.backoffice-entry span{display:none}}
 
 .floor-editor-tools .floor-size-control{gap:7px}.floor-editor-tools .floor-size-control>span{display:flex;justify-content:space-between;align-items:center;color:#526174}.floor-editor-tools .floor-size-control>span b{color:#2473dc;font-size:14px}.floor-editor-tools .floor-size-control input[type=range]{width:100%;max-width:none;padding:0;accent-color:#2f7fe8;cursor:pointer}.floor-editor-tools .floor-size-control small{font-size:10px;color:#96a2b0;font-weight:600}
+
+
+/* POS nested category browser */
+.pos-category-heading{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 0 12px;border-bottom:1px solid #edf0f3;margin-bottom:14px;color:#263b50}
+.pos-category-heading>b{font-size:17px;font-weight:750}
+.pos-category-back{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#5d8fb8;font:600 13px inherit;padding:7px 2px;cursor:pointer}
+.pos-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.pos-category-card{min-width:0;overflow:hidden;border:1px solid #e0e6ed;border-radius:10px;background:#fff;padding:0;text-align:left;box-shadow:0 1px 2px #17283a12;display:flex;flex-direction:column;cursor:pointer}
+.pos-category-art{height:112px;display:grid;place-items:center;background:linear-gradient(145deg,#f1f4f7,#e6edf3);color:#6d8297;font-size:38px}
+.pos-category-card b{padding:11px 13px;font-size:14px;line-height:1.35;color:#263b50;min-height:42px}
+.pos-catalog-empty{padding:28px 12px;text-align:center;color:#8b98a5;font-size:13px}
+@media(max-width:600px){.pos-category-grid{gap:10px}.pos-category-art{height:96px}.pos-category-card b{font-size:13px;padding:10px}}
