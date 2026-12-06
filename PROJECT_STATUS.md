@@ -1,5 +1,120 @@
 # CIA POS — Project Status
 
+**Current snapshot:** 6 December 2026  
+**Current development branches:** Frontend `Shant761/CIA-POS-LITE:feature/backoffice-foundation`; Backend `Shant761/CIA-POS-BACKEND:feature/backend-foundation`.  
+**Environment rule:** work and verify in Vercel Preview first. Do not change Production or merge to `main` without Shant's explicit approval.
+
+> This top section is the current handoff for AI assistants. Older dated planning notes below are historical context; do not treat their September 2026 deadlines or priorities as current tasks.
+
+## Instructions for AI assistants
+
+- Treat the two GitHub repositories and their active feature branches above as the implementation source of truth.
+- Before changing code, fetch the latest files from the active branches; do not rely on old snippets or stale deployment URLs.
+- Preserve existing POS, Back Office, authentication, branch/organization isolation, inventory, and fiscal workflows.
+- Make changes on Preview branches only. Never deploy Production, merge to `main`, or alter production data unless explicitly authorized.
+- After each change, inspect the diff, run the available build/type checks, inspect Vercel Preview deployment status, and report the exact verified Preview URL. Do not call a build READY until Vercel confirms READY.
+- Clearly distinguish implemented code from end-to-end tested behavior. Ingredient deduction and other stock-sensitive flows require an actual Preview checkout test before claiming full verification.
+- Do not invent endpoints, schema fields, deployment URLs, or test results. Check the current route handlers and Prisma schema first.
+
+## Current product scope — CIA POS LITE
+
+CIA POS LITE is a mobile-first POS for small businesses in Armenia. The current work includes cashier flows, restaurant/shop modes, Back Office, catalog, inventory, ingredient management, recipes/tech cards, and branch-aware stock operations.
+
+### POS catalog: hierarchical categories, subcategories, products
+
+Implemented in the current Preview branch:
+
+- Product categories support a parent/child hierarchy through the category self-relation (`parentId`, `parent`, `children`).
+- Back Office can create parent categories and nested subcategories.
+- Products are assigned to the relevant category/subcategory.
+- The cashier catalog is navigated hierarchically: top-level categories → subcategories → products.
+- The cashier can navigate back to the previous category level and search the catalog.
+- The intended mobile UX follows the Poster-style flow shown in Shant's reference screenshots: visual category cards, subcategory cards, then product cards with prices.
+
+Do not flatten the category tree into a single category strip. Preserve parent-child relationships and ensure products appear under the correct selected category.
+
+### Ingredients and ingredient stock
+
+Implemented in the current Preview branch:
+
+- Ingredient categories are separate from menu/product categories.
+- Ingredient records include name, category, unit, purchase price, minimum stock, and active/inactive status.
+- Ingredient units use the existing `ProductUnit` enum: `PIECE`, `KG`, `GRAM`, `LITER`, `MILLILITER`, `PORTION`.
+- Ingredient inventory is branch-specific and recorded as movements (`RECEIPT`, `SALE`, `ADJUSTMENT`).
+- Back Office has a separate Ingredients area for ingredient categories, ingredients, and branch stock/receipts.
+- Ingredient inventory is separate from saleable-product inventory. Do not reuse or merge the two stock ledgers.
+
+Backend data models include `IngredientCategory`, `Ingredient`, and `IngredientMovement`; ingredient category and ingredient APIs are under `/api/v1/ingredients`, and branch stock operations are under `/api/v1/ingredient-inventory`.
+
+### Tech cards / recipes
+
+Implemented in the current Preview branch:
+
+- Tech cards are a separate Back Office section, not embedded inside the Ingredients page.
+- A tech card is linked to a menu Product and contains multiple `RecipeItem` rows.
+- Each recipe line stores an ingredient and the quantity consumed for one menu portion.
+- Users can add multiple ingredients, change quantities, remove lines, save a recipe, and edit an existing recipe.
+- Creating a new tech card also creates its menu Product automatically.
+- The generated menu Product uses unit `PIECE` (always “шт.”), with price defaulting to zero.
+- The tech-card creation flow intentionally does not require standard fiscal/catalog fields such as HDM article/code, SKU, barcode, ATG/ADG classifier, or department. Do not make those fields mandatory in this flow.
+- Recipe API: `GET /api/v1/recipes` and `PUT /api/v1/recipes`.
+
+Keep ingredient units and recipe quantities meaningful: e.g. an ingredient may be stored in grams while the menu product itself is sold as one piece. Recipe quantities are per one portion.
+
+### Ingredient deduction on POS sales
+
+Implemented in the current Preview code path:
+
+- POS payment submits sold product IDs and quantities to `POST /api/v1/ingredient-sales`.
+- Backend expands each sold product's recipe and creates branch-specific `SALE` ingredient movements.
+- Ingredient deduction is calculated as recipe quantity × sold menu-product quantity.
+- The request uses an idempotency key to reduce duplicate deductions on repeated payment requests.
+- If negative stock is disabled, the endpoint rejects a sale that would take an ingredient below zero.
+
+Important verification boundary: do not claim this workflow is fully production-ready until it is tested end-to-end in Preview with a real branch, ingredient receipt, saved recipe, and POS sale. Confirm payment failure/retry behavior and stock result. If no branch is selected, the current frontend skips the ingredient deduction call; verify branch selection is configured before testing.
+
+### Back Office and mobile UX
+
+- Ingredients and Tech Cards are separate navigation sections.
+- Forms should be touch-friendly and responsive on phones; avoid tiny native-looking controls, cramped horizontal layouts, or tables that force the whole page wider than the screen.
+- Use consistent field heights, spacing, labels, select styling, and full-width primary actions on narrow screens.
+- Keep list/table content horizontally scrollable inside its own container when necessary.
+
+## Repositories and architecture
+
+### Frontend
+- Repository: https://github.com/Shant761/CIA-POS-LITE
+- Active Preview branch: `feature/backoffice-foundation`
+- Stack: React/Vite; Vercel Preview deployment.
+- Main POS UI: `src/main.jsx`
+- Back Office shell: `src/BackOffice.jsx`
+- Ingredients UI: `src/IngredientsBackoffice.jsx`
+- Tech Cards UI: `src/TechCardsBackoffice.jsx`
+
+### Backend
+- Repository: https://github.com/Shant761/CIA-POS-BACKEND
+- Active Preview branch: `feature/backend-foundation`
+- Stack: Node.js/TypeScript, Vercel Functions, Prisma, PostgreSQL/Neon.
+- API route registration: `api/[...route].ts`
+- Prisma schema: `prisma/schema.prisma`
+- Product categories route: `src/routes/v1/categories/index.ts`
+- Ingredients route: `src/routes/v1/ingredients/index.ts`
+- Ingredient inventory route: `src/routes/v1/ingredient-inventory/index.ts`
+- Recipes route: `src/routes/v1/recipes/index.ts`
+- Ingredient sales deduction route: `src/routes/v1/ingredient-sales/index.ts`
+
+## Current next steps
+
+1. Validate the nested POS catalog on mobile: parent category → subcategory → product → add to cart → back navigation/search.
+2. Validate ingredient creation, category assignment, branch receipt, and branch-specific balances.
+3. Validate creating a tech card together with its menu Product (unit `PIECE`, no unnecessary fiscal/SKU fields).
+4. Validate editing a tech card with several ingredients and quantities.
+5. Run a full Preview sale test and verify exact ingredient stock deduction, idempotent retry, and insufficient-stock rejection.
+6. Add missing ingredient editing/deactivation/search and category editing if still absent in the current code.
+7. Only after Preview checks pass, discuss a Production release with Shant.
+
+---
+
 **Snapshot:** 18 September 2026  
 **Current priority:** stable MVP + Plug and Play Armenia Batch 4 application on 20 September 2026.
 
