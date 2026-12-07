@@ -11,6 +11,7 @@ import{getActiveShift,recordSale}from'./services/shiftStore';
 import{getCategories}from'./services/productStore';
 import{getProductImage}from'./services/productImageStore';
 import{getInventoryCache,setInventoryCache}from'./services/stockStore';
+import{getProductLookupCode}from'./services/gs1DataMatrix';
 import'./styles.css';import'./mixed-payment.css';
 import BackOffice from './BackOffice';
 if(window.location.pathname.startsWith('/backoffice')){createRoot(document.getElementById('root')).render(<BackOffice/>)}else{
@@ -72,19 +73,23 @@ const reloadCatalog=()=>{void syncServerCatalog()},reloadStock=()=>{void syncSer
  const qty=(id,d)=>setCart(c=>{const n={...c},item=n[id];if(!item)return c;if(d>0&&!String(item.barcode||'').trim()){const check=canAddStock(id,d,item.qty);if(!check.ok){warnStock(item,check.available);return c}}const q=item.qty+d;if(q<=0)delete n[id];else n[id]={...item,qty:q};cartRef.current=n;return n});
  const normalizeBarcode=value=>String(value??'').trim().replace(/[\s-]/g,'');
  const processingBarcodeRef=useRef(false);
- const handleBarcode=value=>{
+ const handleBarcode=(value,result={})=>{
   const code=String(value??'').trim();if(!code||processingBarcodeRef.current)return;
   processingBarcodeRef.current=true;
   try{
-   const normalized=normalizeBarcode(code);
-   const found=products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===normalized);
-   if(!found){setQuery(code);setCatalogOpen(true);setStockNotice('Штрихкод '+code+' не найден среди активных товаров каталога.');return}
-   const added=addProductToCart(found,{skipStock:true});
-   if(!added)return;
+   const parsed=getProductLookupCode(code,result?.format);
+   const lookupCode=parsed.lookupCode,normalized=normalizeBarcode(lookupCode);
+   const found=products.find(p=>p.active!==false&&(normalizeBarcode(p.barcode)===normalized||normalizeBarcode(p.productCode)===normalized));
+   if(!found){
+    localStorage.setItem('cia-pos-pending-barcode',JSON.stringify({rawCode:parsed.rawCode,lookupCode,format:result?.format||'unknown',isDataMatrix:Boolean(parsed.isDataMatrix),gtin:parsed.gtin||''}));
+    setScannerOpen(false);setCatalogOpen(false);setSettingsOpen(true);
+    setStockNotice(parsed.gtin?'Товар с GTIN '+parsed.gtin+' не найден. Создайте карточку товара.':'Код не найден. Создайте карточку товара.');
+    return;
+   }
+   const added=addProductToCart(found,{skipStock:true});if(!added)return;
    setQuery('');setCatalogOpen(false);setScannerOpen(false);
-  }catch(e){
-   setStockNotice(e.message||'Не удалось добавить товар по штрихкоду');setTimeout(()=>setStockNotice(''),4500);
-  }finally{processingBarcodeRef.current=false}
+  }catch(e){setStockNotice(e.message||'Не удалось добавить товар по штрихкоду');setTimeout(()=>setStockNotice(''),4500)}
+  finally{processingBarcodeRef.current=false}
  };
  useEffect(()=>{if(mode!=='restaurant'||tableId===null||screen!=='order')return;const orderState={guests,cart,serviceEnabled,total};setOrders(o=>({...o,[tableId]:orderState}));setTables(a=>a.map(x=>x.id===tableId?{...x,status:x.status==='precheck'?'precheck':'open',guests,total}:x));const active=tables.find(x=>x.id===tableId);if(active)void persistTableState({...active,status:active.status==='precheck'?'precheck':'open' },orderState,active.status==='precheck'?'precheck':'open')},[cart,guests,serviceEnabled,mode,tableId,screen,total]);
  const doPrecheck=async()=>{if(!total||printing)return;const p=savedPrinters().find(x=>x.precheck&&x.verified);if(!p){setSettingsOpen(true);return}setPrinting(true);try{await printPrecheck(p,{businessName:'CIA POS LITE',receiptNo:`T${tableId}-${Date.now().toString().slice(-6)}`,items:lines,subtotal,serviceAmount:service,total,cashier:t('cashDesk')});setTables(a=>a.map(x=>x.id===tableId?{...x,status:'precheck'}:x));const active=tables.find(x=>x.id===tableId);if(active)void persistTableState({...active,status:'precheck'},{guests,cart,serviceEnabled,total},'precheck')}finally{setPrinting(false)}};
